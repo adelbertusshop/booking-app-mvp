@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     `)
     .eq('advertiser_user_id', userId)
     .order('created_at', { ascending: false })
-    .limit(50);
+    .range(0, 49);
 
   if (error) {
     return NextResponse.json({ error: 'Nie udało się pobrać zamówień reklamowych.' }, {
