@@ -10,6 +10,8 @@ const PREVIEW_DIAGNOSTIC_ORDER_IDS = [
   'a6be0d7f-ec8b-43ee-b63a-ca89f523669c',
 ];
 
+const ORDER_DIAGNOSTIC_SELECT = 'id, created_at, status, campaign_id';
+
 export async function GET(request: Request) {
   const auth = await authenticateAdvertisingRequest(request);
   if (!auth.ok) return auth.response;
@@ -17,8 +19,6 @@ export async function GET(request: Request) {
   const supabase = auth.context.supabase;
   const userId = auth.context.user.id;
 
-  // Fetch orders without an embedded relation. Ordering an embedded campaign
-  // projection caused PostgREST to omit a valid newest order in Preview.
   const { data, error } = await supabase
     .from('ad_orders')
     .select(`
@@ -93,21 +93,21 @@ export async function GET(request: Request) {
     campaign: order.campaign_id ? campaignsById.get(order.campaign_id) ?? null : null,
   }));
 
-  // Temporary authenticated diagnostics are exposed only on Vercel Preview.
-  // They reveal record IDs/counts, never credentials or payment identifiers.
+  // Authenticated, record-level diagnostics are restricted to Vercel Preview.
   if (process.env.VERCEL_ENV === 'preview') {
-    const [countResult, targetResult] = await Promise.all([
-      supabase
-        .from('ad_orders')
-        .select('id', { count: 'exact', head: true })
-        .eq('advertiser_user_id', userId),
-      supabase
-        .from('ad_orders')
-        .select('id, created_at, status')
-        .eq('advertiser_user_id', userId)
-        .in('id', PREVIEW_DIAGNOSTIC_ORDER_IDS)
-        .order('created_at', { ascending: false }),
+    const [countResult, targetsResult, unorderedResult, firstPageResult, secondPageResult, targetByUserResult] = await Promise.all([
+      supabase.from('ad_orders').select('id', { count: 'exact', head: true }).eq('advertiser_user_id', userId),
+      supabase.from('ad_orders').select(ORDER_DIAGNOSTIC_SELECT).eq('advertiser_user_id', userId).in('id', PREVIEW_DIAGNOSTIC_ORDER_IDS).order('created_at', { ascending: false }),
+      supabase.from('ad_orders').select('id, created_at, status, campaign_id').eq('advertiser_user_id', userId).limit(50),
+      supabase.from('ad_orders').select('id, created_at, status, campaign_id').eq('advertiser_user_id', userId).order('created_at', { ascending: false }).range(0, 10),
+      supabase.from('ad_orders').select('id, created_at, status, campaign_id').eq('advertiser_user_id', userId).order('created_at', { ascending: false }).range(11, 20),
+      supabase.from('ad_orders').select('id, created_at, status, campaign_id').eq('advertiser_user_id', userId).in('id', PREVIEW_DIAGNOSTIC_ORDER_IDS),
     ]);
+
+    const diagnosticRows = (result: typeof unorderedResult) => ({
+      ids: (result.data ?? []).map((row) => row.id),
+      error: result.error?.message ?? null,
+    });
 
     return NextResponse.json({
       orders,
@@ -117,8 +117,14 @@ export async function GET(request: Request) {
         exactCountError: countResult.error?.message ?? null,
         returnedCount: data?.length ?? 0,
         returnedIds: (data ?? []).map((order) => order.id),
-        targetRows: targetResult.data ?? [],
-        targetError: targetResult.error?.message ?? null,
+        targetsOrdered: diagnosticRows(targetsResult),
+        plainWithoutOrder: diagnosticRows(unorderedResult),
+        range0to10: diagnosticRows(firstPageResult),
+        range11to20: diagnosticRows(secondPageResult),
+        targetsWithoutUserFilter: {
+          ids: (targetByUserResult.data ?? []).map((row) => row.id),
+          error: targetByUserResult.error?.message ?? null,
+        },
       },
     }, {
       headers: { 'Cache-Control': 'no-store' },
