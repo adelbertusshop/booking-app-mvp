@@ -4,6 +4,10 @@ import {
 } from '@/lib/advertising/auth';
 
 export const dynamic = 'force-dynamic';
+// Next.js 14.2 route handlers that export only GET do not get `revalidate = 0` from
+// `force-dynamic`, so Supabase GET requests (PostgREST and getUser) would be served
+// from the Data Cache. Opt out explicitly so every request reads fresh data.
+export const fetchCache = 'force-no-store';
 
 export async function GET(request: Request) {
   const auth = await authenticateAdvertisingRequest(request);
