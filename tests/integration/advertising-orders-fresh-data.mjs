@@ -5,7 +5,7 @@
 // Run with: npm run test:cache   (slow: performs a production build in a temp copy,
 // so it never touches the developer's .next directory). Not part of `npm test`.
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
@@ -84,11 +84,41 @@ async function startUpstream() {
 function prepareAppCopy() {
   workDir = mkdtempSync(path.join(tmpdir(), 'lumar-orders-cache-'));
   const skip = new Set(['node_modules', '.next', '.git', 'tests', 'supabase', 'docs', 'scripts']);
+  const trackedRaw = execFileSync('git', ['ls-files', '-z'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  });
+  const trackedFiles = new Set();
+  const trackedDirs = new Set();
+
+  for (const entry of trackedRaw.split('\0')) {
+    if (!entry) continue;
+    const relFile = entry.split('/').join(path.sep);
+    trackedFiles.add(relFile);
+    let dir = path.dirname(relFile);
+    while (dir && dir !== '.') {
+      trackedDirs.add(dir);
+      dir = path.dirname(dir);
+    }
+  }
+
+  const isBlockedEnvFile = (filePath) => {
+    const base = path.basename(filePath);
+    return base === '.env.local' || /^\.env\..*\.local$/.test(base);
+  };
+
   cpSync(repoRoot, workDir, {
     recursive: true,
-    filter: (source) => !skip.has(path.relative(repoRoot, source).split(path.sep)[0]),
+    filter: (source) => {
+      const rel = path.relative(repoRoot, source);
+      if (!rel) return true;
+      if (skip.has(rel.split(path.sep)[0])) return false;
+      if (isBlockedEnvFile(rel)) return false;
+      return trackedDirs.has(rel) || trackedFiles.has(rel);
+    },
   });
-  symlinkSync(path.join(repoRoot, 'node_modules'), path.join(workDir, 'node_modules'), 'dir');
+  const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+  symlinkSync(path.join(repoRoot, 'node_modules'), path.join(workDir, 'node_modules'), linkType);
 }
 
 async function waitForServer(port) {
@@ -136,11 +166,190 @@ before(async () => {
   await waitForServer(appPort);
 }, { timeout: 300_000 });
 
-after(() => {
-  nextProcess?.kill('SIGTERM');
-  upstream?.close();
-  if (workDir) rmSync(workDir, { recursive: true, force: true });
+
+
+after(async () => {
+  let cleanupError = null;
+  let nextClosed = false;
+  let upstreamClosed = false;
+
+  const isProcessRunning = (proc) =>
+    Boolean(proc && proc.exitCode === null && proc.signalCode === null);
+
+  const waitForProcessExit = (proc, timeoutMs) =>
+    new Promise((resolve) => {
+      if (!isProcessRunning(proc)) {
+        resolve(true);
+        return;
+      }
+
+      let settled = false;
+      let timerId = null;
+
+      const finish = (exited) => {
+        if (settled) return;
+        settled = true;
+        if (timerId !== null) {
+          clearTimeout(timerId);
+          timerId = null;
+        }
+        proc.removeListener('exit', onExit);
+        resolve(exited);
+      };
+
+      const onExit = () => finish(true);
+
+      timerId = setTimeout(() => {
+        finish(!isProcessRunning(proc));
+      }, timeoutMs);
+
+      proc.once('exit', onExit);
+
+      if (!isProcessRunning(proc)) finish(true);
+    });
+
+  const closeUpstreamAsync = (server, timeoutMs = 3000) => {
+    if (!server || typeof server.close !== 'function') {
+      return Promise.resolve(true);
+    }
+
+    return new Promise((resolve) => {
+      let settled = false;
+      let timerId = null;
+
+      const finish = (closedCleanly, err = null) => {
+        if (settled) return;
+        settled = true;
+        if (timerId !== null) {
+          clearTimeout(timerId);
+          timerId = null;
+        }
+        if (err && err.code !== 'ERR_SERVER_NOT_RUNNING' && !cleanupError) {
+          cleanupError = err;
+        }
+        resolve(closedCleanly);
+      };
+
+      timerId = setTimeout(() => finish(false), timeoutMs);
+
+      try {
+        server.close((err) => {
+          if (!err || err.code === 'ERR_SERVER_NOT_RUNNING') {
+            finish(true);
+          } else {
+            finish(false, err);
+          }
+        });
+        server.closeAllConnections?.();
+      } catch (err) {
+        if (err?.code === 'ERR_SERVER_NOT_RUNNING') {
+          finish(true);
+        } else {
+          finish(false, err);
+        }
+      }
+    });
+  };
+
+  try {
+    if (!isProcessRunning(nextProcess)) {
+      nextClosed = true;
+    } else if (process.platform === 'win32') {
+      const pid = nextProcess.pid;
+
+      if (!pid) {
+        cleanupError = new Error(
+          'Cleanup aborted: nextProcess has no PID on Windows while still running.'
+        );
+      } else {
+        const exitPromise = waitForProcessExit(nextProcess, 3000);
+        const killResult = spawnSync(
+          'taskkill',
+          ['/PID', String(pid), '/T', '/F'],
+          { stdio: 'ignore' }
+        );
+
+        await exitPromise;
+
+        if (!isProcessRunning(nextProcess)) {
+          nextClosed = true;
+        } else {
+          const detail = killResult.error
+            ? `taskkill error: ${killResult.error.message}`
+            : `taskkill status: ${killResult.status ?? 'unknown'}`;
+
+          cleanupError = new Error(
+            `Cleanup aborted: nextProcess did not exit within 3000ms (${detail}).`
+          );
+        }
+      }
+    } else {
+      try {
+        if (isProcessRunning(nextProcess)) {
+          nextProcess.kill('SIGTERM');
+        }
+      } catch (err) {
+        if (err?.code !== 'ESRCH') cleanupError = err;
+      }
+
+      if (!cleanupError) {
+        await waitForProcessExit(nextProcess, 3000);
+      }
+
+      if (!cleanupError && isProcessRunning(nextProcess)) {
+        try {
+          nextProcess.kill('SIGKILL');
+        } catch (err) {
+          if (err?.code !== 'ESRCH') cleanupError = err;
+        }
+
+        if (!cleanupError) {
+          await waitForProcessExit(nextProcess, 2000);
+        }
+      }
+
+      if (!cleanupError) {
+        if (isProcessRunning(nextProcess)) {
+          cleanupError = new Error(
+            'Cleanup aborted: nextProcess did not exit after SIGTERM/SIGKILL.'
+          );
+        } else {
+          nextClosed = true;
+        }
+      }
+    }
+  } catch (err) {
+    if (!cleanupError) cleanupError = err;
+  } finally {
+    upstreamClosed = await closeUpstreamAsync(upstream, 3000);
+
+    if (!upstreamClosed && !cleanupError) {
+      cleanupError = new Error(
+        'Cleanup aborted: upstream server did not close within 3000ms.'
+      );
+    }
+  }
+
+  if (!cleanupError && nextClosed && upstreamClosed && workDir) {
+    const junctionPath = path.join(workDir, 'node_modules');
+
+    try {
+      rmSync(junctionPath, { force: true });
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+    }
+
+    rmSync(workDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 3,
+      retryDelay: 100,
+    });
+  }
+
+  if (cleanupError) throw cleanupError;
 });
+
 
 test('a newly created order is returned by the very next request (no Data Cache)', async () => {
   orderRows = [makeOrder('9d0e1399-old', '2026-11-28T12:12:30Z', 'pending')];
