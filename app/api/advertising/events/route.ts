@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { readLimitedRequestBody } from '@/lib/advertising/read-limited-request-body.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PLACEMENTS = new Set(['salon_catalog', 'lumar_pages']);
+const MAX_EVENT_BYTES = 4 * 1024;
 
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, {
@@ -15,12 +17,18 @@ function fail(message: string, status: number) {
 }
 
 export async function POST(request: Request) {
-  const length = Number(request.headers.get('content-length') ?? 0);
-  if (length > 4096) return fail('Żądanie jest zbyt duże.', 413);
+  const declaredLength = Number(request.headers.get('content-length') ?? 0);
+  if (declaredLength > MAX_EVENT_BYTES) return fail('Żądanie jest zbyt duże.', 413);
+
+  const bodyResult = await readLimitedRequestBody(request, MAX_EVENT_BYTES);
+  if (!bodyResult.ok) {
+    if (bodyResult.reason === 'too_large') return fail('Żądanie jest zbyt duże.', 413);
+    return fail('Nieprawidłowe dane zdarzenia.', 400);
+  }
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(bodyResult.body);
   } catch {
     return fail('Nieprawidłowe dane zdarzenia.', 400);
   }
