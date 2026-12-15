@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { readLimitedRequestBody } from '../lib/advertising/read-limited-request-body.mjs';
+
+function streamingRequest(chunks, { headers = {}, onCancel } = {}) {
+  let index = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      if (index >= chunks.length) {
+        controller.close();
+        return;
+      }
+      controller.enqueue(chunks[index]);
+      index += 1;
+    },
+    cancel(reason) {
+      onCancel?.(reason);
+    },
+  });
+
+  return new Request('https://example.test/webhook', {
+    method: 'POST',
+    headers,
+    body,
+    duplex: 'half',
+  });
+}
+
+test('bounded reader accepts a body exactly at the byte limit', async () => {
+  const request = streamingRequest([
+    new TextEncoder().encode('{"event":'),
+    new TextEncoder().encode('"ok"}'),
+  ]);
+
+  const result = await readLimitedRequestBody(request, 14);
+  assert.deepEqual(result, { ok: true, body: '{"event":"ok"}' });
+});
+
+test('bounded reader rejects an oversized streamed body without Content-Length', async () => {
+  let cancelled = false;
+  const request = streamingRequest([
+    new Uint8Array(3),
+    new Uint8Array(4),
+  ], {
+    onCancel() {
+      cancelled = true;
+    },
+  });
+
+  assert.equal(request.headers.has('content-length'), false);
+  const result = await readLimitedRequestBody(request, 6);
+  assert.deepEqual(result, { ok: false, reason: 'too_large' });
+  assert.equal(cancelled, true, 'the oversized stream should be cancelled');
+});
+
+test('bounded reader rejects invalid UTF-8 rather than rewriting signed bytes', async () => {
+  const request = streamingRequest([new Uint8Array([0xff, 0xfe])]);
+  const result = await readLimitedRequestBody(request, 8);
+  assert.deepEqual(result, { ok: false, reason: 'invalid_utf8' });
+});
+
+test('bounded reader reports stream read failures', async () => {
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.error(new Error('simulated stream failure'));
+    },
+  });
+  const request = new Request('https://example.test/webhook', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    duplex: 'half',
+  });
+
+  const result = await readLimitedRequestBody(request, 128);
+  assert.deepEqual(result, { ok: false, reason: 'read_error' });
+});
+
+test('bounded reader handles an absent request body', async () => {
+  const request = new Request('https://example.test/webhook');
+  const result = await readLimitedRequestBody(request, 1);
+  assert.deepEqual(result, { ok: true, body: '' });
+});
+
+test('Stripe webhook enforces the stream limit before signature verification', async () => {
+  const route = await readFile(
+    new URL('../app/api/advertising/webhook/route.ts', import.meta.url),
+    'utf8',
+  );
+
+  assert.match(route, /readLimitedRequestBody\(request, MAX_WEBHOOK_BYTES\)/);
+  assert.match(route, /bodyResult\.reason === 'too_large'/);
+  assert.match(route, /verifyStripeWebhookSignature\(rawBody, signature, webhookSecret\)/);
+  assert.doesNotMatch(route, /request\.text\(\)/);
+});
+
+test('public event endpoint enforces its 4 KiB stream limit before JSON parsing', async () => {
+  const route = await readFile(
+    new URL('../app/api/advertising/events/route.ts', import.meta.url),
+    'utf8',
+  );
+
+  assert.match(route, /const MAX_EVENT_BYTES = 4 \* 1024/);
+  assert.match(route, /readLimitedRequestBody\(request, MAX_EVENT_BYTES\)/);
+  assert.match(route, /body = JSON\.parse\(bodyResult\.body\)/);
+  assert.doesNotMatch(route, /request\.json\(\)/);
+});
