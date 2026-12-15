@@ -91,6 +91,7 @@ test('Stripe webhook enforces the stream limit before signature verification', a
 
   assert.match(route, /readLimitedRequestBody\(request, MAX_WEBHOOK_BYTES\)/);
   assert.match(route, /bodyResult\.reason === 'too_large'/);
+  assert.match(route, /Could not read request body\.', 503/);
   assert.match(route, /verifyStripeWebhookSignature\(rawBody, signature, webhookSecret\)/);
   assert.doesNotMatch(route, /request\.text\(\)/);
 });
@@ -104,5 +105,6 @@ test('public event endpoint enforces its 4 KiB stream limit before JSON parsing'
   assert.match(route, /const MAX_EVENT_BYTES = 4 \* 1024/);
   assert.match(route, /readLimitedRequestBody\(request, MAX_EVENT_BYTES\)/);
   assert.match(route, /body = JSON\.parse\(bodyResult\.body\)/);
+  assert.match(route, /Nie udało się odczytać żądania\.', 503/);
   assert.doesNotMatch(route, /request\.json\(\)/);
 });
