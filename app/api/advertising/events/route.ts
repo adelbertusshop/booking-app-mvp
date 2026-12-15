@@ -23,7 +23,8 @@ export async function POST(request: Request) {
   const bodyResult = await readLimitedRequestBody(request, MAX_EVENT_BYTES);
   if (!bodyResult.ok) {
     if (bodyResult.reason === 'too_large') return fail('Żądanie jest zbyt duże.', 413);
-    return fail('Nieprawidłowe dane zdarzenia.', 400);
+    if (bodyResult.reason === 'invalid_utf8') return fail('Nieprawidłowe dane zdarzenia.', 400);
+    return fail('Nie udało się odczytać żądania.', 503);
   }
 
   let body: unknown;
