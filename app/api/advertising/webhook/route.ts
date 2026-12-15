@@ -39,7 +39,8 @@ export async function POST(request: Request) {
   const bodyResult = await readLimitedRequestBody(request, MAX_WEBHOOK_BYTES);
   if (!bodyResult.ok) {
     if (bodyResult.reason === 'too_large') return response('Payload too large.', 413);
-    return response('Invalid request body.', 400);
+    if (bodyResult.reason === 'invalid_utf8') return response('Invalid request body.', 400);
+    return response('Could not read request body.', 503);
   }
   const rawBody = bodyResult.body;
 
