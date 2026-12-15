@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { verifyStripeWebhookSignature } from '@/lib/advertising/stripe';
+import { readLimitedRequestBody } from '@/lib/advertising/read-limited-request-body.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -35,10 +36,12 @@ export async function POST(request: Request) {
   const declaredLength = Number(request.headers.get('content-length') ?? 0);
   if (declaredLength > MAX_WEBHOOK_BYTES) return response('Payload too large.', 413);
 
-  const rawBody = await request.text();
-  if (Buffer.byteLength(rawBody, 'utf8') > MAX_WEBHOOK_BYTES) {
-    return response('Payload too large.', 413);
+  const bodyResult = await readLimitedRequestBody(request, MAX_WEBHOOK_BYTES);
+  if (!bodyResult.ok) {
+    if (bodyResult.reason === 'too_large') return response('Payload too large.', 413);
+    return response('Invalid request body.', 400);
   }
+  const rawBody = bodyResult.body;
 
   const signature = request.headers.get('stripe-signature');
   if (!verifyStripeWebhookSignature(rawBody, signature, webhookSecret)) {
