@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { readLimitedRequestBody } from '@/lib/advertising/read-limited-request-body.mjs';
+import { createAdvertisingEventDeduplication } from '@/lib/advertising/event-dedupe.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -51,10 +52,20 @@ export async function POST(request: Request) {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
   if (!supabaseUrl || !serviceRoleKey) return fail('Pomiar reklam jest chwilowo niedostępny.', 503);
 
+  const now = new Date().toISOString();
+  const deduplication = createAdvertisingEventDeduplication(request, {
+    campaignId,
+    eventType,
+    secret: serviceRoleKey,
+    now: new Date(now),
+  });
+  if (!deduplication) {
+    return fail('Nie można bezpiecznie zweryfikować źródła zdarzenia.', 503);
+  }
+
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
-  const now = new Date().toISOString();
   const { data: campaign, error: lookupError } = await supabase
     .from('ad_campaigns')
     .select('id, placement, status, starts_at, ends_at')
@@ -73,7 +84,17 @@ export async function POST(request: Request) {
     event_type: eventType,
     placement,
     occurred_at: now,
+    visitor_hash: deduplication.visitorHash,
+    dedupe_bucket: deduplication.dedupeBucket,
   });
+
+  // The unique index is the concurrency-safe deduplication boundary.
+  if (error?.code === '23505') {
+    return NextResponse.json({ recorded: false, duplicate: true }, {
+      status: 202,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
   if (error) return fail('Nie udało się zapisać zdarzenia reklamy.', 503);
 
   return NextResponse.json({ recorded: true }, {
