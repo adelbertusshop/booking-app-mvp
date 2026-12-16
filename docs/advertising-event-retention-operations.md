@@ -2,10 +2,10 @@
 
 ## Policy
 
-- Detailed event rows in `public.ad_events` are retained for 90 days.
+- Detailed event rows in `public.ad_events` are archived and deleted by the daily job after 90 days (up to 24 hours of scheduling delay).
 - The retention job groups older rows by campaign and UTC calendar day.
 - Daily totals are stored in `public.ad_event_daily_stats`.
-- Daily aggregates are deleted when the related campaign ended more than 12 months ago.
+- Daily aggregates are deleted by the daily job after the related campaign has ended for 12 months (up to 24 hours of scheduling delay).
 - The advertiser metrics RPC reads both live event rows and archived daily aggregates.
 - The archive and delete operations run in one database transaction and are serialized with a transaction-scoped advisory lock.
 
