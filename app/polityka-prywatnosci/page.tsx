@@ -9,7 +9,7 @@ export default function PolitykaPrywatnosci() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-bold text-white">1. Administrator danych</h2>
-          <p className="text-sm leading-relaxed">Administratorem danych osobowych właścicieli salonów zarejestrowanych w Serwisie LUMAR jest Wojciech Jarosz, prowadzący działalność nierejestrowaną, kontakt: wojciechjarosz41@gmail.com.</p>
+          <p className="text-sm leading-relaxed">Administratorem danych osobowych właścicieli salonów zarejestrowanych w Serwisie LUMAR oraz danych, które LUMAR przetwarza we własnych celach, w tym danych dotyczących pomiaru zdarzeń reklamowych, jest Wojciech Jarosz, prowadzący działalność nierejestrowaną, kontakt: wojciechjarosz41@gmail.com.</p>
         </section>
 
         <section className="space-y-3">
