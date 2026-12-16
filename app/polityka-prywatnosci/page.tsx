@@ -2,10 +2,9 @@ export default function PolitykaPrywatnosci() {
   return (
     <div className="min-h-screen bg-black text-zinc-300">
       <div className="max-w-3xl mx-auto px-4 py-16 space-y-8">
-
         <div>
           <h1 className="text-3xl font-black text-amber-400">Polityka prywatności LUMAR</h1>
-          <p className="text-xs text-zinc-500 mt-1">Ostatnia aktualizacja: październik 2026</p>
+          <p className="text-xs text-zinc-500 mt-1">Ostatnia aktualizacja: grudzień 2026</p>
         </div>
 
         <section className="space-y-3">
@@ -44,7 +43,7 @@ export default function PolitykaPrywatnosci() {
             </div>
             <div className="bg-zinc-950 border border-zinc-800 rounded-lg p-4 text-sm space-y-1">
               <p className="font-bold text-zinc-100">Vercel</p>
-              <p className="text-zinc-400">Hosting aplikacji. Vercel może przetwarzać dane techniczne związane z działaniem aplikacji, takie jak adres IP, nagłówki HTTP oraz informacje zawarte w logach żądań. Dane te są wykorzystywane w szczególności do zapewnienia bezpieczeństwa, stabilności i prawidłowego działania usługi. LUMAR nie wykorzystuje tych danych do tworzenia profili użytkowników ani do prowadzenia behawioralnego śledzenia użytkowników. <a href="https://vercel.com/legal/privacy-policy" className="text-amber-400 hover:underline" target="_blank" rel="noopener noreferrer">Polityka prywatności Vercel</a></p>
+              <p className="text-zinc-400">Hosting aplikacji. Vercel może przetwarzać dane techniczne związane z działaniem aplikacji, takie jak adres IP, nagłówki HTTP oraz informacje zawarte w logach żądań. Dane te są wykorzystywane w szczególności do zapewnienia bezpieczeństwa, stabilności i prawidłowego działania usługi. LUMAR nie wykorzystuje tych danych do tworzenia profili między różnymi usługami ani do personalizowania reklam. Szczegóły pomiaru zdarzeń reklamowych opisano poniżej. <a href="https://vercel.com/legal/privacy-policy" className="text-amber-400 hover:underline" target="_blank" rel="noopener noreferrer">Polityka prywatności Vercel</a></p>
             </div>
             <div className="bg-zinc-950 border border-zinc-800 rounded-lg p-4 text-sm space-y-1">
               <p className="font-bold text-zinc-100">Resend</p>
@@ -54,7 +53,18 @@ export default function PolitykaPrywatnosci() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-white">5. Prawa użytkowników</h2>
+          <h2 className="text-lg font-bold text-white">5. Pomiar zdarzeń reklamowych i przeciwdziałanie duplikatom</h2>
+          <p className="text-sm leading-relaxed">W celu mierzenia skuteczności kampanii reklamowych oraz ograniczania wielokrotnego zliczania tego samego zdarzenia LUMAR może rejestrować wyświetlenia i kliknięcia reklam. Rejestrowane są: identyfikator kampanii, rodzaj zdarzenia, miejsce emisji i czas jego wystąpienia.</p>
+          <p className="text-sm leading-relaxed">Przy obsłudze takiego zdarzenia infrastruktura serwerowa przekazuje aplikacji adres IP w nagłówku technicznym. Adres IP jest używany do obliczenia skrótu HMAC-SHA-256 z tajnym kluczem. Surowy adres IP nie jest zapisywany w tabeli zdarzeń reklamowych. W bazie zapisywany jest skrót oraz początek okna deduplikacji. Skrót jest pseudonimizowanym identyfikatorem, a nie daną anonimową.</p>
+          <p className="text-sm leading-relaxed">Identyfikator jest ograniczony do konkretnej kampanii, rodzaju zdarzenia i okna czasowego. Okno deduplikacji wynosi 60 minut dla wyświetlenia i 10 minut dla kliknięcia. Dane te nie służą do łączenia aktywności pomiędzy kampaniami, tworzenia profili między usługami ani personalizowania reklam.</p>
+          <p className="text-sm leading-relaxed"><strong className="text-zinc-100">Cel:</strong> rzetelne zliczanie wyświetleń i kliknięć, zapobieganie duplikatom oraz ochrona statystyk kampanii przed nadużyciami.</p>
+          <p className="text-sm leading-relaxed"><strong className="text-zinc-100">Proponowana podstawa prawna:</strong> art. 6 ust. 1 lit. f RODO — prawnie uzasadniony interes administratora polegający na zapewnieniu wiarygodności pomiaru reklam i ochronie usługi przed nadużyciami. Można wnieść sprzeciw wobec przetwarzania opartego na tej podstawie.</p>
+          <p className="text-sm leading-relaxed"><strong className="text-zinc-100">Okres przechowywania:</strong> szczegółowe zdarzenia wraz ze skrótem są przechowywane przez 90 dni. Następnie są zastępowane zagregowanymi sumami dziennymi przypisanymi do kampanii. Zagregowane statystyki są przechowywane nie dłużej niż 12 miesięcy od zakończenia kampanii, po czym są usuwane.</p>
+          <p className="text-sm leading-relaxed">Dane techniczne związane z obsługą żądania mogą być niezależnie przetwarzane przez dostawcę hostingu zgodnie z jego własną polityką prywatności. Statystyki kampanii są udostępniane reklamodawcy w zakresie wyników jego kampanii.</p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-white">6. Prawa użytkowników</h2>
           <p className="text-sm leading-relaxed">Każda osoba, której dane dotyczą, ma prawo do:</p>
           <ul className="text-sm space-y-1 ml-4 list-disc list-inside text-zinc-400">
             <li>dostępu do swoich danych,</li>
@@ -70,7 +80,7 @@ export default function PolitykaPrywatnosci() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-white">6. Pliki cookie</h2>
+          <h2 className="text-lg font-bold text-white">7. Pliki cookie</h2>
           <p className="text-sm leading-relaxed">Serwis może korzystać z plików cookie niezbędnych do jego działania (sesja logowania). Nie wykorzystujemy plików cookie do celów marketingowych ani śledzenia.</p>
         </section>
 
