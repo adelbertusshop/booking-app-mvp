@@ -74,13 +74,15 @@ security definer
 set search_path = pg_catalog
 as $$
 declare
-  v_now timestamptz := pg_catalog.clock_timestamp();
-  v_cutoff timestamptz := v_now - interval '90 days';
+  v_now timestamptz;
+  v_cutoff timestamptz;
   v_archived_events bigint := 0;
   v_deleted_daily_aggregates bigint := 0;
 begin
   -- Serialize runs so overlapping cron invocations cannot double-count rows.
   perform pg_catalog.pg_advisory_xact_lock(20261216, 1);
+  v_now := pg_catalog.clock_timestamp();
+  v_cutoff := v_now - interval '90 days';
 
   insert into public.ad_event_daily_stats as current_totals (
     campaign_id,
