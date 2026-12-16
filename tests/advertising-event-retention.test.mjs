@@ -68,6 +68,6 @@ test('privacy notice explains pseudonymous advertising measurement and retention
   assert.match(policy, /pseudonimizowan/i);
   assert.match(policy, /90 dni/i);
   assert.match(policy, /12 miesięcy/i);
-  assert.match(policy, /uzasadnionego interesu/i);
+  assert.match(policy, /uzasadniony interes/i);
   assert.doesNotMatch(policy, /nie prowadzimy behawioralnego śledzenia użytkowników/i);
 });
