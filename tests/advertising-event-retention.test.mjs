@@ -6,6 +6,8 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('retention migration creates a protected daily aggregate table', async () => {
   const migration = await read('../supabase/migrations/20261216120000_lumar_advertising_event_retention.sql');
+  const dedupeMigration = await read('../supabase/migrations/20261215122500_lumar_advertising_event_deduplication.sql');
+  assert.match(dedupeMigration, /add column visitor_hash text null/i);
   assert.match(migration, /create table public\.ad_event_daily_stats/i);
   assert.match(migration, /primary key \(campaign_id, event_date\)/i);
   assert.match(migration, /alter table public\.ad_event_daily_stats enable row level security/i);
