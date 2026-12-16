@@ -14,7 +14,7 @@ test('public event route uses a trusted Vercel IP fingerprint and the database u
 });
 
 test('deduplication migration is additive and uses a partial unique index', async () => {
-  const migration = await read('../supabase/migrations/20261215122500_lumar_advertising_event_deduplication.sql');
+  const migration = await read('../supabase/migrations/20261216121240_lumar_advertising_event_deduplication.sql');
   assert.match(migration, /^begin;/m);
   assert.match(migration, /^commit;/m);
   assert.match(migration, /add column visitor_hash text null/i);
