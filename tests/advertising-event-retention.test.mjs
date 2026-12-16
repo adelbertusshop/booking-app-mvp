@@ -5,8 +5,8 @@ import test from 'node:test';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('retention migration creates a protected daily aggregate table', async () => {
-  const migration = await read('../supabase/migrations/20261216120000_lumar_advertising_event_retention.sql');
-  const dedupeMigration = await read('../supabase/migrations/20261215122500_lumar_advertising_event_deduplication.sql');
+  const migration = await read('../supabase/migrations/20261216121254_lumar_advertising_event_retention.sql');
+  const dedupeMigration = await read('../supabase/migrations/20261216121240_lumar_advertising_event_deduplication.sql');
   assert.match(dedupeMigration, /add column visitor_hash text null/i);
   assert.match(migration, /create table public\.ad_event_daily_stats/i);
   assert.match(migration, /primary key \(campaign_id, event_date\)/i);
@@ -16,7 +16,7 @@ test('retention migration creates a protected daily aggregate table', async () =
 });
 
 test('retention archives before deleting and serializes overlapping runs', async () => {
-  const migration = await read('../supabase/migrations/20261216120000_lumar_advertising_event_retention.sql');
+  const migration = await read('../supabase/migrations/20261216121254_lumar_advertising_event_retention.sql');
   const lock = migration.indexOf('pg_advisory_xact_lock');
   const archive = migration.indexOf('insert into public.ad_event_daily_stats');
   const removeEvents = migration.indexOf('delete from public.ad_events');
@@ -28,13 +28,13 @@ test('retention archives before deleting and serializes overlapping runs', async
 });
 
 test('daily aggregates expire 12 months after the campaign ends', async () => {
-  const migration = await read('../supabase/migrations/20261216120000_lumar_advertising_event_retention.sql');
+  const migration = await read('../supabase/migrations/20261216121254_lumar_advertising_event_retention.sql');
   assert.match(migration, /c\.ends_at < v_now - interval '12 months'/i);
   assert.match(migration, /get diagnostics v_deleted_daily_aggregates = row_count/i);
 });
 
 test('advertiser metrics combine live events and archived daily aggregates', async () => {
-  const migration = await read('../supabase/migrations/20261216120000_lumar_advertising_event_retention.sql');
+  const migration = await read('../supabase/migrations/20261216121254_lumar_advertising_event_retention.sql');
   const statsFunction = migration.slice(
     migration.indexOf('create or replace function public.lumar_advertising_event_stats'),
     migration.indexOf('create or replace function public.lumar_archive_advertising_events'),
