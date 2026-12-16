@@ -66,6 +66,7 @@ test('daily retention cron is registered without enabling the runtime flag', asy
 test('privacy notice explains pseudonymous advertising measurement and retention', async () => {
   const policy = await read('../app/polityka-prywatnosci/page.tsx');
   assert.match(policy, /pseudonimizowan/i);
+  assert.match(policy, /we własnych celach[\\s\\S]*pomiaru zdarzeń reklamowych/i);
   assert.match(policy, /90 dni/i);
   assert.match(policy, /12 miesięcy/i);
   assert.match(policy, /uzasadniony interes/i);
