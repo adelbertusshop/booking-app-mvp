@@ -12,14 +12,15 @@
 ## Deployment gates
 
 1. Review the migration and privacy wording.
-2. Apply the migration to the isolated Preview database only after explicit operator approval.
-3. Verify RLS, grants, RPC permissions and the new table/function definitions.
-4. Test aggregation, repeat invocation, concurrent invocation, metric continuity and expiry against Preview data.
-5. Keep `LUMAR_ADVERTISING_RETENTION_ENABLED` unset or set to `false` until those checks pass.
-6. Only then enable the flag in Preview and run the authenticated retention endpoint once.
-7. Production requires a separate approval, migration plan and legal review.
+2. Reconcile Preview migration history and confirm the base `ad_events` schema.
+3. Apply `20261215122500_lumar_advertising_event_deduplication` first, then `20261216120000_lumar_advertising_event_retention`, to the isolated Preview database only after explicit operator approval. Do not use an indiscriminate `supabase db push`.
+4. Verify RLS, grants, RPC permissions and the new table/function definitions.
+5. Test aggregation, repeat invocation, concurrent invocation, metric continuity and expiry against Preview data.
+6. Keep `LUMAR_ADVERTISING_RETENTION_ENABLED` unset or set to `false` until those checks pass.
+7. Only then enable the flag in Preview and invoke the authenticated retention endpoint manually once.
+8. Production requires a separate approval, migration reconciliation, deployment plan and legal review.
 
-The Vercel cron is scheduled daily at 03:17 UTC. It calls the endpoint, but the endpoint is a no-op unless the environment flag is exactly `true` and `CRON_SECRET` is configured.
+The Vercel cron is configured for 03:17 UTC daily and is registered with a production deployment; Preview deployments do not execute the scheduled job. The endpoint is a no-op unless the environment flag is exactly `true` and `CRON_SECRET` is configured.
 
 ## Important limitations
 
