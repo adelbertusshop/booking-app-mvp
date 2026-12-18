@@ -125,7 +125,7 @@ test('upload endpoint enforces streamed multipart limit before FormData parsing'
   );
   assert.match(route, /MAX_REQUEST_BYTES = MAX_BYTES \+ MAX_MULTIPART_OVERHEAD/);
   assert.match(route, /readLimitedRequestBytes\(request, MAX_REQUEST_BYTES\)/);
-  assert.match(route, /new Response\(bodyResult\.bytes[\s\S]*?\.formData\(\)/);
+  assert.match(route, /new Response\(multipartBuffer[\s\S]*?\.formData\(\)/);
   assert.doesNotMatch(route, /request\.formData\(\)/);
 });
 
