@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { readLimitedRequestBody } from '../lib/advertising/read-limited-request-body.mjs';
+import { readLimitedRequestBody, readLimitedRequestBytes } from '../lib/advertising/read-limited-request-body.mjs';
 
 function streamingRequest(chunks, { headers = {}, onCancel } = {}) {
   let index = 0;
@@ -107,4 +107,46 @@ test('public event endpoint enforces its 4 KiB stream limit before JSON parsing'
   assert.match(route, /body = JSON\.parse\(bodyResult\.body\)/);
   assert.match(route, /Nie udało się odczytać żądania\.', 503/);
   assert.doesNotMatch(route, /request\.json\(\)/);
+});
+
+
+test('bounded byte reader preserves binary multipart bytes exactly', async () => {
+  const binary = new Uint8Array([0x00, 0xff, 0x89, 0x50, 0x4e, 0x47]);
+  const request = streamingRequest([binary.slice(0, 2), binary.slice(2)]);
+  const result = await readLimitedRequestBytes(request, binary.length);
+  assert.equal(result.ok, true);
+  assert.deepEqual([...result.bytes], [...binary]);
+});
+
+test('upload endpoint enforces streamed multipart limit before FormData parsing', async () => {
+  const route = await readFile(
+    new URL('../app/api/advertising/upload/route.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(route, /MAX_REQUEST_BYTES = MAX_BYTES \+ MAX_MULTIPART_OVERHEAD/);
+  assert.match(route, /readLimitedRequestBytes\(request, MAX_REQUEST_BYTES\)/);
+  assert.match(route, /new Response\(bodyResult\.bytes[\s\S]*?\.formData\(\)/);
+  assert.doesNotMatch(route, /request\.formData\(\)/);
+});
+
+test('moderation PATCH enforces the 4 KiB stream limit before JSON parsing', async () => {
+  const route = await readFile(
+    new URL('../app/api/advertising/moderation/route.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(route, /readLimitedRequestBody\(request, 4 \* 1024\)/);
+  assert.match(route, /JSON\.parse\(bodyResult\.body\)/);
+  assert.doesNotMatch(route, /request\.json\(\)/);
+});
+
+test('public advertising GET never mutates campaign rows', async () => {
+  const route = await readFile(
+    new URL('../app/api/advertising/public/route.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(route, /\.eq\('status', 'active'\)/);
+  assert.match(route, /\.gt\('ends_at', now\)/);
+  assert.doesNotMatch(route, /\.update\(/);
+  assert.doesNotMatch(route, /\.insert\(/);
+  assert.doesNotMatch(route, /\.delete\(/);
 });
