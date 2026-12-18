@@ -1,5 +1,6 @@
 import { isIP } from 'node:net';
 import { NextResponse } from 'next/server';
+import { readLimitedRequestBody } from '@/lib/advertising/read-limited-request-body.mjs';
 import {
   authenticateAdvertisingRequest,
   requireAdvertisingPlatformAdmin,
@@ -78,12 +79,22 @@ export async function PATCH(request: Request) {
   const adminError = requireAdvertisingPlatformAdmin(auth.context.user);
   if (adminError) return adminError;
 
-  const length = Number(request.headers.get('content-length') ?? 0);
-  if (length > 4 * 1024) return fail('Żądanie jest zbyt duże.', 413);
+  const declaredLength = request.headers.get('content-length');
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length < 0) return fail('Nieprawidłowy rozmiar żądania.', 400);
+    if (length > 4 * 1024) return fail('Żądanie jest zbyt duże.', 413);
+  }
+
+  const bodyResult = await readLimitedRequestBody(request, 4 * 1024);
+  if (!bodyResult.ok) {
+    if (bodyResult.reason === 'too_large') return fail('Żądanie jest zbyt duże.', 413);
+    return fail('Nieprawidłowe dane moderacji.', 400);
+  }
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(bodyResult.body);
   } catch {
     return fail('Nieprawidłowe dane moderacji.', 400);
   }
