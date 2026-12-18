@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { authenticateAdvertisingRequest } from '@/lib/advertising/auth';
+import { readLimitedRequestBytes } from '@/lib/advertising/read-limited-request-body.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const BUCKET = 'lumar-advertising';
 const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_MULTIPART_OVERHEAD = 64 * 1024;
+const MAX_REQUEST_BYTES = MAX_BYTES + MAX_MULTIPART_OVERHEAD;
 
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, {
@@ -37,15 +40,33 @@ export async function POST(request: Request) {
     return fail('Przesyłanie reklam jest wyłączone w środowisku produkcyjnym.', 503);
   }
 
-  const length = Number(request.headers.get('content-length') ?? 0);
-  if (length > MAX_BYTES + 32 * 1024) return fail('Grafika może mieć maksymalnie 5 MB.', 413);
+  const contentType = request.headers.get('content-type') ?? '';
+  if (!/^multipart\/form-data\s*;\s*boundary=/i.test(contentType)) {
+    return fail('Żądanie musi zawierać formularz multipart z plikiem.', 400);
+  }
+
+  const declaredLength = request.headers.get('content-length');
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length < 0) return fail('Nieprawidłowy rozmiar żądania.', 400);
+    if (length > MAX_REQUEST_BYTES) return fail('Grafika może mieć maksymalnie 5 MB.', 413);
+  }
 
   const auth = await authenticateAdvertisingRequest(request);
   if (!auth.ok) return auth.response;
 
+  const bodyResult = await readLimitedRequestBytes(request, MAX_REQUEST_BYTES);
+  if (!bodyResult.ok) {
+    if (bodyResult.reason === 'too_large') return fail('Grafika może mieć maksymalnie 5 MB.', 413);
+    return fail('Nie udało się odczytać przesłanego pliku.', 400);
+  }
+
   let form: FormData;
   try {
-    form = await request.formData();
+    // Parse only after the complete multipart stream has passed the hard byte limit.
+    form = await new Response(bodyResult.bytes, {
+      headers: { 'Content-Type': contentType },
+    }).formData();
   } catch {
     return fail('Nie udało się odczytać przesłanego pliku.', 400);
   }
