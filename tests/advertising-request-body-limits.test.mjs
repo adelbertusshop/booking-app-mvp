@@ -150,3 +150,36 @@ test('public advertising GET never mutates campaign rows', async () => {
   assert.doesNotMatch(route, /\.insert\(/);
   assert.doesNotMatch(route, /\.delete\(/);
 });
+
+
+test('binary byte reader rejects oversized multipart stream without Content-Length', async () => {
+  let cancelled = false;
+  const request = streamingRequest([new Uint8Array(4), new Uint8Array(5)], {
+    onCancel() { cancelled = true; },
+  });
+  assert.equal(request.headers.has('content-length'), false);
+  const result = await readLimitedRequestBytes(request, 8);
+  assert.deepEqual(result, { ok: false, reason: 'too_large' });
+  assert.equal(cancelled, true);
+});
+
+test('bounded multipart parsing preserves the uploaded binary file', async () => {
+  const form = new FormData();
+  const original = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0x10]);
+  form.append('file', new Blob([original], { type: 'image/png' }), 'pixel.png');
+  const request = new Request('https://example.test/upload', {
+    method: 'POST',
+    body: form,
+  });
+  const contentType = request.headers.get('content-type');
+  assert.ok(contentType?.startsWith('multipart/form-data; boundary='));
+  const limited = await readLimitedRequestBytes(request, 1024);
+  assert.equal(limited.ok, true);
+  if (!limited.ok) return;
+  const parsed = await new Response(limited.bytes, {
+    headers: { 'Content-Type': contentType },
+  }).formData();
+  const file = parsed.get('file');
+  assert.ok(file instanceof File);
+  assert.deepEqual([...new Uint8Array(await file.arrayBuffer())], [...original]);
+});
