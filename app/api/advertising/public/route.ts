@@ -61,13 +61,8 @@ export async function GET(request: NextRequest) {
     });
     const now = new Date().toISOString();
 
-    // Expired campaigns are never served; update their status opportunistically
-    // so the advertiser's order history converges to "completed" without a live cron.
-    await supabase
-      .from('ad_campaigns')
-      .update({ status: 'completed', updated_at: now })
-      .eq('status', 'active')
-      .lte('ends_at', now);
+    // Public GET is read-only. Expired campaigns are excluded by the query below;
+    // a separate protected expiration job owns status transitions.
 
     let query = supabase
       .from('ad_campaigns')
