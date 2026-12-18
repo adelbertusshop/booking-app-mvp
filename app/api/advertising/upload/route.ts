@@ -63,8 +63,11 @@ export async function POST(request: Request) {
 
   let form: FormData;
   try {
-    // Parse only after the complete multipart stream has passed the hard byte limit.
-    form = await new Response(bodyResult.bytes, {
+    // Use a concrete ArrayBuffer for the Fetch BodyInit type and parse only
+    // after the complete multipart stream has passed the hard byte limit.
+    const multipartBuffer = new ArrayBuffer(bodyResult.bytes.byteLength);
+    new Uint8Array(multipartBuffer).set(bodyResult.bytes);
+    form = await new Response(multipartBuffer, {
       headers: { 'Content-Type': contentType },
     }).formData();
   } catch {
