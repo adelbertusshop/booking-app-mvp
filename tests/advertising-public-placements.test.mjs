@@ -61,3 +61,20 @@ test('expiry job requires a cron secret and an explicit enable flag', async () =
   assert.match(route, /LUMAR_ADVERTISING_EXPIRY_ENABLED !== 'true'/);
   assert.match(route, /status: 'completed'/);
 });
+
+test('sponsored carousel is horizontally scrollable and labels external advertisers', async () => {
+  const home = await read('../app/page.tsx');
+  assert.match(home, /scrollBy\(\{ left: -440, behavior: 'smooth' \}\)/);
+  assert.match(home, /scrollBy\(\{ left: 440, behavior: 'smooth' \}\)/);
+  assert.match(home, /snap-x snap-mandatory/);
+  assert.match(home, /role="region"/);
+  assert.match(home, /Firma zewnętrzna · Reklama/);
+  assert.match(home, /Odwiedź stronę →/);
+});
+
+test('external catalog ads are distinguished from salon profiles', async () => {
+  const catalog = await read('../app/salony/page.tsx');
+  assert.match(catalog, /ad\.packageId === 'featured_profile'/);
+  assert.match(catalog, /Profil firmy polecanej · Reklama/);
+  assert.match(catalog, /Odwiedź stronę firmy →/);
+});
