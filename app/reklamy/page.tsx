@@ -41,6 +41,9 @@ export default function ReklamyPage() {
   );
   const selected = ADVERTISING_PACKAGES.find((item) => item.id === selectedPackage);
   const selectedPrice = selected?.pricesNetPln[clientType][duration];
+  const selectedDisplayName = selected?.id === 'featured_profile' && clientType === 'firma_zewnetrzna'
+    ? 'Wyróżniona karta firmy + oznaczenie „Polecana”'
+    : selected?.name;
   const requiresImage = selected ? ['in_app_banner', 'home_screen_banner', 'sponsored_carousel'].includes(selected.id) : false;
   const imagePreviewUrl = imagePath
     ? supabase.storage.from('lumar-advertising').getPublicUrl(imagePath).data.publicUrl
@@ -275,16 +278,24 @@ export default function ReklamyPage() {
           {packages.map((item) => {
             const price = item.pricesNetPln[clientType][duration];
             const isSelected = selectedPackage === item.id;
+            const isExternalFeatured = item.id === 'featured_profile' && clientType === 'firma_zewnetrzna';
+            const displayName = isExternalFeatured ? 'Wyróżniona karta firmy + oznaczenie „Polecana”' : item.name;
+            const displayDescription = isExternalFeatured
+              ? 'Twoja firma pojawi się jako wyróżniona karta sponsorowana w katalogu LUMAR, z linkiem do Twojej strony.'
+              : item.description;
+            const displayFeatures = isExternalFeatured
+              ? ['Wyróżniona karta firmy w katalogu', 'Oznaczenie „Reklama”', 'Link do strony reklamodawcy']
+              : item.features;
             return (
               <article key={item.id} className={`flex flex-col rounded-2xl border p-5 transition ${isSelected ? 'border-amber-400 bg-amber-400/[0.06] ring-1 ring-amber-400/30' : 'border-zinc-800 bg-zinc-900/60'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <span className="rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-300">{item.placementLabel}</span>
-                  {item.id === 'featured_profile' && <span className="rounded-full bg-amber-400 px-2 py-1 text-xs font-bold text-black">Polecany</span>}
+                  {item.id === 'featured_profile' && <span className="rounded-full bg-amber-400 px-2 py-1 text-xs font-bold text-black">{isExternalFeatured ? 'Wyróżniona firma' : 'Polecany'}</span>}
                 </div>
-                <h2 className="mt-4 text-xl font-bold leading-snug">{item.name}</h2>
-                <p className="mt-2 min-h-12 text-sm leading-6 text-zinc-400">{item.description}</p>
+                <h2 className="mt-4 text-xl font-bold leading-snug">{displayName}</h2>
+                <p className="mt-2 min-h-12 text-sm leading-6 text-zinc-400">{displayDescription}</p>
                 <ul className="mt-4 space-y-2 text-sm text-zinc-300">
-                  {item.features.map((feature) => (
+                  {displayFeatures.map((feature) => (
                     <li key={feature} className="flex gap-2"><span className="text-amber-400">✓</span><span>{feature}</span></li>
                   ))}
                 </ul>
@@ -309,7 +320,7 @@ export default function ReklamyPage() {
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div>
               <p className="text-sm font-semibold text-amber-300">Twoje podsumowanie</p>
-              <h2 className="mt-1 text-xl font-bold">{selected?.name ?? 'Wybierz pakiet'}</h2>
+              <h2 className="mt-1 text-xl font-bold">{selectedDisplayName ?? 'Wybierz pakiet'}</h2>
               <p className="mt-1 text-sm text-zinc-400">
                 {clientType === 'salon_w_aplikacji' ? 'Salon w LUMAR' : 'Firma zewnętrzna'} · {duration} dni
               </p>
