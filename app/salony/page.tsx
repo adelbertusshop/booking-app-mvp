@@ -138,7 +138,7 @@ export default function SalonyPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   {ad.imageUrl && <img src={ad.imageUrl} alt="" className="max-h-32 w-full rounded-xl object-cover sm:max-w-xs" />}
                   <div className="space-y-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">{ad.packageId === 'featured_profile' ? 'Profil firmy polecanej · Reklama' : 'Firma sponsorowana · Reklama'}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">{ad.packageId === 'featured_profile' ? 'Firma polecana · Reklama' : 'Firma sponsorowana · Reklama'}</p>
                     <h2 className="text-lg font-bold text-white">{ad.title}</h2>
                     {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
                   </div>
