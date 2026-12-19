@@ -7,6 +7,7 @@ import {
   ADVERTISING_CLIENT_TYPES,
   ADVERTISING_DURATIONS,
   ADVERTISING_PACKAGES,
+  getAdvertisingPackagePresentation,
   type AdvertisingClientType,
   type AdvertisingDurationDays,
   type AdvertisingPlacement,
@@ -40,6 +41,7 @@ export default function ReklamyPage() {
     [placement],
   );
   const selected = ADVERTISING_PACKAGES.find((item) => item.id === selectedPackage);
+  const selectedPresentation = selected ? getAdvertisingPackagePresentation(selected.id, clientType) : null;
   const selectedPrice = selected?.pricesNetPln[clientType][duration];
   const requiresImage = selected ? ['in_app_banner', 'home_screen_banner', 'sponsored_carousel'].includes(selected.id) : false;
   const imagePreviewUrl = imagePath
@@ -274,17 +276,18 @@ export default function ReklamyPage() {
         <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {packages.map((item) => {
             const price = item.pricesNetPln[clientType][duration];
+            const presentation = getAdvertisingPackagePresentation(item.id, clientType);
             const isSelected = selectedPackage === item.id;
             return (
               <article key={item.id} className={`flex flex-col rounded-2xl border p-5 transition ${isSelected ? 'border-amber-400 bg-amber-400/[0.06] ring-1 ring-amber-400/30' : 'border-zinc-800 bg-zinc-900/60'}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <span className="rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-300">{item.placementLabel}</span>
-                  {item.id === 'featured_profile' && <span className="rounded-full bg-amber-400 px-2 py-1 text-xs font-bold text-black">Polecany</span>}
+                  <span className="rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-300">{presentation?.placementLabel ?? item.placementLabel}</span>
+                  {clientType === 'salon_w_aplikacji' && item.id === 'featured_profile' && <span className="rounded-full bg-amber-400 px-2 py-1 text-xs font-bold text-black">Polecany</span>}
                 </div>
-                <h2 className="mt-4 text-xl font-bold leading-snug">{item.name}</h2>
-                <p className="mt-2 min-h-12 text-sm leading-6 text-zinc-400">{item.description}</p>
+                <h2 className="mt-4 text-xl font-bold leading-snug">{presentation?.name ?? item.name}</h2>
+                <p className="mt-2 min-h-12 text-sm leading-6 text-zinc-400">{presentation?.description ?? item.description}</p>
                 <ul className="mt-4 space-y-2 text-sm text-zinc-300">
-                  {item.features.map((feature) => (
+                  {(presentation?.features ?? item.features).map((feature) => (
                     <li key={feature} className="flex gap-2"><span className="text-amber-400">✓</span><span>{feature}</span></li>
                   ))}
                 </ul>
@@ -309,7 +312,7 @@ export default function ReklamyPage() {
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div>
               <p className="text-sm font-semibold text-amber-300">Twoje podsumowanie</p>
-              <h2 className="mt-1 text-xl font-bold">{selected?.name ?? 'Wybierz pakiet'}</h2>
+              <h2 className="mt-1 text-xl font-bold">{selectedPresentation?.name ?? 'Wybierz pakiet'}</h2>
               <p className="mt-1 text-sm text-zinc-400">
                 {clientType === 'salon_w_aplikacji' ? 'Salon w LUMAR' : 'Firma zewnętrzna'} · {duration} dni
               </p>
