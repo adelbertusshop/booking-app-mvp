@@ -61,7 +61,7 @@ export async function PATCH(request: Request) {
 
   const { data: campaign, error: lookupError } = await auth.context.supabase
     .from('ad_campaigns')
-    .select('id, status')
+    .select('id, status, image_path')
     .eq('id', campaignId)
     .in('status', ['pending_review', 'active'])
     .maybeSingle();
@@ -78,7 +78,55 @@ export async function PATCH(request: Request) {
   if (updateError) return fail('Nie udało się przypisać grafiki do kampanii.', 503);
   if (!updated) return fail('Kampania zmieniła status. Odśwież panel i spróbuj ponownie.', 409);
 
-  return NextResponse.json({ campaign: updated }, {
+  return NextResponse.json({ campaign: updated, previousImagePath: campaign.image_path }, {
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+
+
+export async function DELETE(request: Request) {
+  const auth = await authenticateAdvertisingRequest(request);
+  if (!auth.ok) return auth.response;
+  const adminError = requireAdvertisingPlatformAdmin(auth.context.user);
+  if (adminError) return adminError;
+
+  const bodyResult = await readLimitedRequestBody(request, 4 * 1024);
+  if (!bodyResult.ok) {
+    return fail(bodyResult.reason === 'too_large' ? 'Żądanie jest zbyt duże.' : 'Nieprawidłowe dane grafiki.', bodyResult.reason === 'too_large' ? 413 : 400);
+  }
+
+  let body: unknown;
+  try {
+    body = JSON.parse(bodyResult.body);
+  } catch {
+    return fail('Nieprawidłowe dane grafiki.', 400);
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return fail('Nieprawidłowe dane grafiki.', 400);
+  }
+
+  const imagePath = (body as Record<string, unknown>).imagePath;
+  if (typeof imagePath !== 'string' || imagePath.length > 128 ||
+      !IMAGE_PATH_RE.test(imagePath) || !imagePath.startsWith(auth.context.user.id + '/')) {
+    return fail('Nieprawidłowa ścieżka grafiki.', 400);
+  }
+
+  const { data: references, error: referenceError } = await auth.context.supabase
+    .from('ad_campaigns')
+    .select('id')
+    .eq('image_path', imagePath)
+    .limit(1);
+  if (referenceError) return fail('Nie udało się sprawdzić użycia grafiki.', 503);
+  if (references && references.length > 0) {
+    return fail('Grafika jest nadal przypisana do kampanii i nie może zostać usunięta.', 409);
+  }
+
+  const { error: removeError } = await auth.context.supabase.storage
+    .from('lumar-advertising')
+    .remove([imagePath]);
+  if (removeError) return fail('Nie udało się usunąć nieużywanej grafiki.', 503);
+
+  return NextResponse.json({ removed: true }, {
     headers: { 'Cache-Control': 'no-store' },
   });
 }
