@@ -75,6 +75,9 @@ test('sponsored carousel is horizontally scrollable and labels external advertis
 test('external catalog ads are distinguished from salon profiles', async () => {
   const catalog = await read('../app/salony/page.tsx');
   assert.match(catalog, /ad\.packageId === 'featured_profile'/);
-  assert.match(catalog, /Profil firmy polecanej · Reklama/);
+  assert.match(catalog, /Firma polecana · Reklama/);
   assert.match(catalog, /Odwiedź stronę firmy →/);
+  const offers = await read('../app/reklamy/page.tsx');
+  assert.match(offers, /Wyróżniona karta firmy \+ oznaczenie/);
+  assert.match(offers, /Twoja firma pojawi się jako wyróżniona karta sponsorowana/);
 });
