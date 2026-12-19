@@ -122,8 +122,12 @@ export default function AdvertisingModerationPage() {
           },
           body: JSON.stringify({ imagePath: previousImagePath }),
         });
-        if (!cleanupResponse.ok && cleanupResponse.status !== 409) {
-          cleanupNote = ' Starej grafiki nie udało się automatycznie usunąć — pozostaje bezpiecznie w Storage.';
+        const cleanupResult = await cleanupResponse.json().catch(() => ({}));
+        if (cleanupResponse.status === 409) {
+          cleanupNote = ' Poprzednia grafika nadal jest przypisana do kampanii i nie została usunięta.';
+        } else if (!cleanupResponse.ok || cleanupResult.removed !== true) {
+          const detail = typeof cleanupResult.error === 'string' ? ' ' + cleanupResult.error : '';
+          cleanupNote = ' Nie udało się potwierdzić usunięcia poprzedniej grafiki; plik może nadal znajdować się w Storage.' + detail;
         }
       }
       setMessage('Grafika została przypisana do kampanii. Odświeżono jej podgląd.' + cleanupNote);
@@ -142,8 +146,11 @@ export default function AdvertisingModerationPage() {
               },
               body: JSON.stringify({ imagePath: uploadedImagePath }),
             });
-            if (!cleanupResponse.ok && cleanupResponse.status !== 409) {
-              cleanupNote = ' Nowy plik pozostał w Storage, ponieważ automatyczne sprzątanie się nie powiodło.';
+            const cleanupResult = await cleanupResponse.json().catch(() => ({}));
+            if (cleanupResponse.status === 409) {
+              cleanupNote = ' Nowy plik jest używany przez kampanię i nie został usunięty.';
+            } else if (!cleanupResponse.ok || cleanupResult.removed !== true) {
+              cleanupNote = ' Nie udało się potwierdzić usunięcia nowego pliku; może nadal znajdować się w Storage.';
             }
           }
         } catch {
