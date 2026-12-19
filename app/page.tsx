@@ -5,6 +5,7 @@ import Link from 'next/link';
 
 interface PublicAd {
   id: string;
+  clientType?: string;
   title: string;
   body: string | null;
   destinationUrl: string;
@@ -145,12 +146,13 @@ export default function Home() {
                 <article key={ad.id} className="w-[min(85vw,420px)] min-w-[min(85vw,420px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
                   {ad.imageUrl && <img src={ad.imageUrl} alt="" className="h-40 w-full object-cover" />}
                   <div className="space-y-3 p-5">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">{ad.clientType === 'firma_zewnetrzna' ? 'Firma zewnętrzna · Reklama' : 'Partner LUMAR · Reklama'}</p>
                     <h2 className="text-lg font-bold">{ad.title}</h2>
                     {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
                     <a href={ad.destinationUrl} target="_blank" rel="noopener noreferrer sponsored"
                       onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'lumar_pages' }) })}
                       className="inline-flex rounded-xl border border-amber-500/40 px-4 py-2 text-sm font-bold text-amber-300 hover:bg-amber-500/10">
-                      Zobacz ofertę →
+                      Odwiedź stronę →
                     </a>
                   </div>
                 </article>
