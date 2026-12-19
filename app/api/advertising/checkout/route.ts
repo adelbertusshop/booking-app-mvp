@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import {
   getAdvertisingNetPrice,
   getAdvertisingPackage,
+  getAdvertisingPackagePresentation,
   type AdvertisingClientType,
   type AdvertisingDurationDays,
 } from '@/lib/advertising/catalog';
@@ -239,7 +240,7 @@ export async function POST(request: Request) {
     orderId: order.order_id,
     campaignId: order.campaign_id,
     advertiserUserId: auth.context.user.id,
-    packageName: pkg.name,
+    packageName: getAdvertisingPackagePresentation(pkg.id, clientType)?.name ?? pkg.name,
     description: 'Reklama LUMAR — ' + durationDays + ' dni',
     amountMinor,
     customerEmail: auth.context.user.email ?? undefined,
