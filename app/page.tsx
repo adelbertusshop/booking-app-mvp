@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 interface PublicAd {
@@ -14,6 +14,7 @@ interface PublicAd {
 export default function Home() {
   const [bannerAd, setBannerAd] = useState<PublicAd | null>(null);
   const [carouselAds, setCarouselAds] = useState<PublicAd[]>([]);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,10 +130,19 @@ export default function Home() {
       {carouselAds.length > 0 && (
         <section className="px-4 pb-12" aria-label="Treści sponsorowane">
           <div className="mx-auto max-w-5xl">
-            <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-amber-400">Polecane · Reklama</p>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-400">Karuzela sponsorowana</p>
+                <p className="mt-1 text-xs text-zinc-500">Przesuń, aby zobaczyć kolejne oferty.</p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <button type="button" aria-label="Poprzednie reklamy" onClick={() => carouselRef.current?.scrollBy({ left: -440, behavior: 'smooth' })} className="rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-200 transition-colors hover:border-amber-400 hover:text-amber-300">←</button>
+                <button type="button" aria-label="Następne reklamy" onClick={() => carouselRef.current?.scrollBy({ left: 440, behavior: 'smooth' })} className="rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-200 transition-colors hover:border-amber-400 hover:text-amber-300">→</button>
+              </div>
+            </div>
+            <div ref={carouselRef} tabIndex={0} role="region" aria-label="Oferty sponsorowane — przewijana karuzela" className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
               {carouselAds.map((ad) => (
-                <article key={ad.id} className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
+                <article key={ad.id} className="w-[min(85vw,420px)] min-w-[min(85vw,420px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
                   {ad.imageUrl && <img src={ad.imageUrl} alt="" className="h-40 w-full object-cover" />}
                   <div className="space-y-3 p-5">
                     <h2 className="text-lg font-bold">{ad.title}</h2>
