@@ -14,6 +14,7 @@ type Campaign = {
   body: string | null;
   destination_url: string;
   image_path: string | null;
+  status: 'pending_review' | 'active';
   duration_days: number;
   created_at: string;
 };
@@ -42,6 +43,7 @@ export default function AdvertisingModerationPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState<Record<string, string>>({});
@@ -56,7 +58,7 @@ export default function AdvertisingModerationPage() {
         setError('Zaloguj się na konto administratora LUMAR.');
         return;
       }
-      const response = await fetch('/api/advertising/moderation', {
+      const response = await fetch('/api/advertising/moderation?includeActive=1', {
         headers: { Authorization: 'Bearer ' + session.access_token },
         cache: 'no-store',
       });
@@ -73,6 +75,47 @@ export default function AdvertisingModerationPage() {
   useEffect(() => {
     void loadCampaigns();
   }, [loadCampaigns]);
+
+  async function uploadCreative(campaignId: string, file: File | null) {
+    if (!file) return;
+    setUploadingId(campaignId);
+    setError('');
+    setMessage('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
+      const form = new FormData();
+      form.append('file', file);
+      const uploadResponse = await fetch('/api/advertising/upload', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + session.access_token },
+        body: form,
+      });
+      const uploadResult = await uploadResponse.json().catch(() => ({}));
+      if (!uploadResponse.ok || typeof uploadResult.imagePath !== 'string') {
+        throw new Error(typeof uploadResult.error === 'string' ? uploadResult.error : 'Nie udało się przesłać grafiki.');
+      }
+
+      const saveResponse = await fetch('/api/advertising/creative', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token,
+        },
+        body: JSON.stringify({ campaignId, imagePath: uploadResult.imagePath }),
+      });
+      const saveResult = await saveResponse.json().catch(() => ({}));
+      if (!saveResponse.ok || !saveResult.campaign) {
+        throw new Error(typeof saveResult.error === 'string' ? saveResult.error : 'Plik przesłano, ale nie udało się przypisać go do kampanii.');
+      }
+      setMessage('Grafika została przypisana do kampanii. Odświeżono jej podgląd.');
+      await loadCampaigns();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Wystąpił błąd podczas przesyłania grafiki.');
+    } finally {
+      setUploadingId(null);
+    }
+  }
 
   async function decide(campaignId: string, decision: 'approve' | 'reject') {
     setBusyId(campaignId);
@@ -140,7 +183,7 @@ export default function AdvertisingModerationPage() {
                       <h2 className="text-xl font-bold">{campaign.title}</h2>
                       <p className="mt-1 text-xs text-zinc-500">{campaign.package_id} · {clientTypeLabel(campaign.client_type)} · {campaign.duration_days} dni</p>
                     </div>
-                    <span className="rounded-full border border-amber-400/40 px-3 py-1 text-xs font-semibold text-amber-200">OCZEKUJE NA MODERACJĘ</span>
+                    <span className={campaign.status === 'active' ? 'rounded-full border border-emerald-400/40 px-3 py-1 text-xs font-semibold text-emerald-200' : 'rounded-full border border-amber-400/40 px-3 py-1 text-xs font-semibold text-amber-200'}>{campaign.status === 'active' ? 'AKTYWNA' : 'OCZEKUJE NA MODERACJĘ'}</span>
                   </div>
 
                   <section className="mt-5 grid gap-4 rounded-xl border border-zinc-700 bg-zinc-950/70 p-4 sm:grid-cols-2">
@@ -176,6 +219,21 @@ export default function AdvertisingModerationPage() {
                     ) : (
                       <p className="rounded-xl border border-dashed border-zinc-700 p-4 text-sm text-zinc-400">Nie dołączono grafiki do tej kampanii.</p>
                     )}
+                    <label className="mt-3 inline-flex cursor-pointer items-center rounded-xl border border-amber-400/40 px-4 py-2 text-sm font-semibold text-amber-200 hover:bg-amber-400/10">
+                      {uploadingId === campaign.id ? 'Przesyłam grafikę…' : imageUrl ? 'Zmień grafikę' : 'Dodaj grafikę'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        disabled={uploadingId !== null || busyId !== null}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0] ?? null;
+                          event.target.value = '';
+                          void uploadCreative(campaign.id, file);
+                        }}
+                      />
+                    </label>
+                    <p className="mt-2 text-xs text-zinc-500">JPG, PNG lub WEBP · maksymalnie 5 MB. Zmiana grafiki nie zmienia statusu ani czasu emisji kampanii.</p>
                   </section>
 
                   {campaign.body && (
@@ -190,21 +248,25 @@ export default function AdvertisingModerationPage() {
                     <span>ID kampanii: {campaign.id}</span>
                   </div>
 
-                  <label className="mt-5 block text-sm font-semibold text-zinc-200">
-                    Notatka moderatora (opcjonalnie)
-                    <textarea
-                      value={note[campaign.id] ?? ''}
-                      onChange={(event) => setNote((current) => ({ ...current, [campaign.id]: event.target.value }))}
-                      maxLength={1000}
-                      rows={2}
-                      className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 font-normal text-white outline-none focus:border-amber-400"
-                      placeholder="Powód odrzucenia lub uwagi do materiału…"
-                    />
-                  </label>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    <button onClick={() => void decide(campaign.id, 'approve')} disabled={busyId !== null} className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-black text-zinc-950 disabled:opacity-50">{busyId === campaign.id ? 'Zapisuję…' : 'Zatwierdź i rozpocznij emisję'}</button>
-                    <button onClick={() => void decide(campaign.id, 'reject')} disabled={busyId !== null} className="rounded-xl border border-red-500/50 px-5 py-3 text-sm font-bold text-red-200 hover:bg-red-500/10 disabled:opacity-50">Odrzuć kampanię</button>
-                  </div>
+                  {campaign.status === 'pending_review' && (
+                    <>
+                      <label className="mt-5 block text-sm font-semibold text-zinc-200">
+                        Notatka moderatora (opcjonalnie)
+                        <textarea
+                          value={note[campaign.id] ?? ''}
+                          onChange={(event) => setNote((current) => ({ ...current, [campaign.id]: event.target.value }))}
+                          maxLength={1000}
+                          rows={2}
+                          className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 font-normal text-white outline-none focus:border-amber-400"
+                          placeholder="Powód odrzucenia lub uwagi do materiału…"
+                        />
+                      </label>
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        <button onClick={() => void decide(campaign.id, 'approve')} disabled={busyId !== null || uploadingId !== null} className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-black text-zinc-950 disabled:opacity-50">{busyId === campaign.id ? 'Zapisuję…' : 'Zatwierdź i rozpocznij emisję'}</button>
+                        <button onClick={() => void decide(campaign.id, 'reject')} disabled={busyId !== null || uploadingId !== null} className="rounded-xl border border-red-500/50 px-5 py-3 text-sm font-bold text-red-200 hover:bg-red-500/10 disabled:opacity-50">Odrzuć kampanię</button>
+                      </div>
+                    </>
+                  )}
                 </article>
               );
             })}
