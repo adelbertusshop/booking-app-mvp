@@ -15,6 +15,7 @@ interface PublicAd {
   body: string | null;
   destinationUrl: string;
   salonId?: string | null;
+  packageId?: string;
   imageUrl?: string | null;
 }
 
@@ -131,27 +132,35 @@ export default function SalonyPage() {
         {/* Reklamy sponsorowane */}
         {!loading && externalSponsoredAds.length > 0 && (
           <section className="space-y-3" aria-label="Reklamy sponsorowane">
-            {externalSponsoredAds.map((ad) => (
-              <article key={ad.id} className="overflow-hidden rounded-2xl border border-amber-500/30 bg-zinc-950 p-5 md:p-6">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  {ad.imageUrl && <img src={ad.imageUrl} alt="" className="max-h-32 w-full rounded-xl object-cover sm:max-w-xs" />}
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">Partner LUMAR · reklama sponsorowana</p>
-                    <h2 className="text-lg font-bold text-white">{ad.title}</h2>
-                    {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
+            {externalSponsoredAds.map((ad) => {
+              const featuredPartner = ad.packageId === 'featured_profile';
+              return (
+                <article
+                  key={ad.id}
+                  className={`overflow-hidden rounded-2xl border p-5 md:p-6 ${featuredPartner ? 'border-amber-400/60 bg-gradient-to-r from-amber-500/10 via-zinc-950 to-zinc-950' : 'border-amber-500/30 bg-zinc-950'}`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    {ad.imageUrl && <img src={ad.imageUrl} alt="" className="max-h-32 w-full rounded-xl object-cover sm:max-w-xs" />}
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">
+                        {featuredPartner ? 'Polecana reklama · Partner LUMAR' : 'Partner LUMAR · reklama sponsorowana'}
+                      </p>
+                      <h2 className="text-lg font-bold text-white">{ad.title}</h2>
+                      {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
+                    </div>
+                    <a
+                      href={ad.destinationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer sponsored"
+                      onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'salon_catalog' }) })}
+                      className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-black transition-colors hover:bg-amber-400"
+                    >
+                      {featuredPartner ? 'Poznaj partnera →' : 'Odwiedź stronę partnera →'}
+                    </a>
                   </div>
-                  <a
-                    href={ad.destinationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer sponsored"
-                    onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'salon_catalog' }) })}
-                    className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-black transition-colors hover:bg-amber-400"
-                  >
-                    Odwiedź stronę partnera →
-                  </a>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </section>
         )}
         {inAppBanners.length > 0 && (
