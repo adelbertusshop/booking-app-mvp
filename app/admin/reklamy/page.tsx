@@ -98,7 +98,6 @@ export default function AdvertisingModerationPage() {
       }
 
       uploadedImagePath = uploadResult.imagePath;
-      const previousImagePath = campaigns.find((campaign) => campaign.id === campaignId)?.image_path ?? null;
       const saveResponse = await fetch('/api/advertising/creative', {
         method: 'PATCH',
         headers: {
@@ -112,6 +111,7 @@ export default function AdvertisingModerationPage() {
         throw new Error(typeof saveResult.error === 'string' ? saveResult.error : 'Plik przesłano, ale nie udało się przypisać go do kampanii.');
       }
       uploadedImagePath = null;
+      const previousImagePath = typeof saveResult.previousImagePath === 'string' ? saveResult.previousImagePath : null;
       let cleanupNote = '';
       if (previousImagePath && previousImagePath !== uploadResult.imagePath) {
         const cleanupResponse = await fetch('/api/advertising/creative', {
