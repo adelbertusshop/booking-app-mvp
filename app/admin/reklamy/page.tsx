@@ -81,6 +81,7 @@ export default function AdvertisingModerationPage() {
     setUploadingId(campaignId);
     setError('');
     setMessage('');
+    let uploadedImagePath: string | null = null;
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
@@ -96,6 +97,8 @@ export default function AdvertisingModerationPage() {
         throw new Error(typeof uploadResult.error === 'string' ? uploadResult.error : 'Nie udało się przesłać grafiki.');
       }
 
+      uploadedImagePath = uploadResult.imagePath;
+      const previousImagePath = campaigns.find((campaign) => campaign.id === campaignId)?.image_path ?? null;
       const saveResponse = await fetch('/api/advertising/creative', {
         method: 'PATCH',
         headers: {
@@ -108,10 +111,46 @@ export default function AdvertisingModerationPage() {
       if (!saveResponse.ok || !saveResult.campaign) {
         throw new Error(typeof saveResult.error === 'string' ? saveResult.error : 'Plik przesłano, ale nie udało się przypisać go do kampanii.');
       }
-      setMessage('Grafika została przypisana do kampanii. Odświeżono jej podgląd.');
+      uploadedImagePath = null;
+      let cleanupNote = '';
+      if (previousImagePath && previousImagePath !== uploadResult.imagePath) {
+        const cleanupResponse = await fetch('/api/advertising/creative', {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + session.access_token,
+          },
+          body: JSON.stringify({ imagePath: previousImagePath }),
+        });
+        if (!cleanupResponse.ok && cleanupResponse.status !== 409) {
+          cleanupNote = ' Starej grafiki nie udało się automatycznie usunąć — pozostaje bezpiecznie w Storage.';
+        }
+      }
+      setMessage('Grafika została przypisana do kampanii. Odświeżono jej podgląd.' + cleanupNote);
       await loadCampaigns();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Wystąpił błąd podczas przesyłania grafiki.');
+      let cleanupNote = '';
+      if (uploadedImagePath) {
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            const cleanupResponse = await fetch('/api/advertising/creative', {
+              method: 'DELETE',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + session.access_token,
+              },
+              body: JSON.stringify({ imagePath: uploadedImagePath }),
+            });
+            if (!cleanupResponse.ok && cleanupResponse.status !== 409) {
+              cleanupNote = ' Nowy plik pozostał w Storage, ponieważ automatyczne sprzątanie się nie powiodło.';
+            }
+          }
+        } catch {
+          cleanupNote = ' Nowy plik pozostał w Storage, ponieważ nie udało się potwierdzić sprzątania.';
+        }
+      }
+      setError((err instanceof Error ? err.message : 'Wystąpił błąd podczas przesyłania grafiki.') + cleanupNote);
     } finally {
       setUploadingId(null);
     }
