@@ -126,6 +126,17 @@ export async function DELETE(request: Request) {
     .remove([imagePath]);
   if (removeError) return fail('Nie udało się usunąć nieużywanej grafiki.', 503);
 
+  // Confirm the object is actually gone; Storage remove responses alone are not
+  // treated as proof that the object disappeared.
+  const [folder, fileName] = imagePath.split('/');
+  const { data: remainingFiles, error: verifyError } = await auth.context.supabase.storage
+    .from('lumar-advertising')
+    .list(folder, { search: fileName, limit: 10 });
+  if (verifyError) return fail('Nie udało się potwierdzić usunięcia grafiki.', 503);
+  if (remainingFiles?.some((file) => file.name === fileName)) {
+    return fail('Storage potwierdził żądanie, ale plik nadal istnieje.', 503);
+  }
+
   return NextResponse.json({ removed: true }, {
     headers: { 'Cache-Control': 'no-store' },
   });
