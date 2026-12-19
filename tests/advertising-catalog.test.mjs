@@ -66,3 +66,16 @@ test('price formatting uses Polish złoty currency formatting', () => {
   assert.match(catalog.formatNetPrice(49), /49,00/);
   assert.match(catalog.formatNetPrice(49), /zł/);
 });
+
+test('external advertisers receive accurate catalog placement copy', () => {
+  const listing = catalog.getAdvertisingPackagePresentation('listing_highlight', 'firma_zewnetrzna');
+  const featured = catalog.getAdvertisingPackagePresentation('featured_profile', 'firma_zewnetrzna');
+  const salonListing = catalog.getAdvertisingPackagePresentation('listing_highlight', 'salon_w_aplikacji');
+
+  assert.equal(listing.name, 'Reklama partnera w katalogu LUMAR');
+  assert.match(listing.description, /Nie wymaga profilu salonu/);
+  assert.match(featured.name, /Wyróżniona reklama firmy/);
+  assert.match(featured.features.join(' '), /karta firmy w katalogu/);
+  assert.equal(salonListing.name, 'Wyróżnienie salonu w katalogu LUMAR');
+  assert.equal(catalog.getAdvertisingPackagePresentation('not-a-package', 'firma_zewnetrzna'), null);
+});
