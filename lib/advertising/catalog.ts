@@ -118,6 +118,60 @@ export function getAdvertisingPackage(id: string): AdvertisingPackage | undefine
   return ADVERTISING_PACKAGES.find((item) => item.id === id);
 }
 
+export interface AdvertisingPackagePresentation {
+  name: string;
+  description: string;
+  placementLabel: string;
+  features: string[];
+}
+
+/**
+ * Public-facing copy reflects what each advertiser type actually receives.
+ * External businesses are shown as sponsored partner cards in the LUMAR
+ * catalog; they do not receive a salon profile or a salon booking page.
+ */
+export function getAdvertisingPackagePresentation(
+  packageId: string,
+  clientType: AdvertisingClientType,
+): AdvertisingPackagePresentation | null {
+  const item = getAdvertisingPackage(packageId);
+  if (!item) return null;
+
+  if (clientType === 'firma_zewnetrzna' && packageId === 'listing_highlight') {
+    return {
+      name: 'Reklama partnera w katalogu LUMAR',
+      description: 'Sponsorowana karta firmy wyświetlana nad listą salonów. Nie wymaga profilu salonu.',
+      placementLabel: 'Katalog LUMAR · reklama partnera',
+      features: ['Sponsorowana karta nad listą salonów', 'Grafika, opis i link do strony firmy', 'Wyraźne oznaczenie „Reklama”'],
+    };
+  }
+
+  if (clientType === 'firma_zewnetrzna' && packageId === 'featured_profile') {
+    return {
+      name: 'Wyróżniona reklama firmy w katalogu',
+      description: 'Wyróżniona karta partnera w katalogu LUMAR — bez tworzenia fikcyjnego profilu salonu.',
+      placementLabel: 'Katalog LUMAR · reklama partnera',
+      features: ['Wyróżniona karta firmy w katalogu', 'Grafika, opis i link do strony firmy', 'Oznaczenie „Polecana reklama”'],
+    };
+  }
+
+  if (clientType === 'salon_w_aplikacji' && packageId === 'listing_highlight') {
+    return {
+      name: 'Wyróżnienie salonu w katalogu LUMAR',
+      description: 'Wyróżniona pozycja salonu w katalogu wraz z oznaczeniem sponsorowanym.',
+      placementLabel: 'Lista salonów',
+      features: ['Wyższa pozycja salonu w katalogu', 'Wyróżniona karta z grafiką', 'Oznaczenie „Wyróżniony · Reklama”'],
+    };
+  }
+
+  return {
+    name: item.name,
+    description: item.description,
+    placementLabel: item.placementLabel,
+    features: item.features,
+  };
+}
+
 export function getAdvertisingNetPrice(
   packageId: AdvertisingPackageId,
   clientType: AdvertisingClientType,
