@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import SponsoredCarousel from '@/components/advertising/SponsoredCarousel';
 
 interface PublicAd {
   id: string;
@@ -126,29 +127,7 @@ export default function Home() {
         </section>
       )}
 
-      {carouselAds.length > 0 && (
-        <section className="px-4 pb-12" aria-label="Treści sponsorowane">
-          <div className="mx-auto max-w-5xl">
-            <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-amber-400">Polecane · Reklama</p>
-            <div className="grid gap-4 md:grid-cols-2">
-              {carouselAds.map((ad) => (
-                <article key={ad.id} className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
-                  {ad.imageUrl && <img src={ad.imageUrl} alt="" className="h-40 w-full object-cover" />}
-                  <div className="space-y-3 p-5">
-                    <h2 className="text-lg font-bold">{ad.title}</h2>
-                    {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
-                    <a href={ad.destinationUrl} target="_blank" rel="noopener noreferrer sponsored"
-                      onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'lumar_pages' }) })}
-                      className="inline-flex rounded-xl border border-amber-500/40 px-4 py-2 text-sm font-bold text-amber-300 hover:bg-amber-500/10">
-                      Zobacz ofertę →
-                    </a>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      <SponsoredCarousel ads={carouselAds} />
 
       {/* FEATURES */}
       <section className="border-t border-zinc-900 py-16 px-4">
