@@ -136,7 +136,7 @@ export default function SalonyPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   {ad.imageUrl && <img src={ad.imageUrl} alt="" className="max-h-32 w-full rounded-xl object-cover sm:max-w-xs" />}
                   <div className="space-y-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">Reklama</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">Partner LUMAR · reklama sponsorowana</p>
                     <h2 className="text-lg font-bold text-white">{ad.title}</h2>
                     {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
                   </div>
@@ -147,7 +147,7 @@ export default function SalonyPage() {
                     onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'salon_catalog' }) })}
                     className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-black transition-colors hover:bg-amber-400"
                   >
-                    Sprawdź ofertę →
+                    Odwiedź stronę partnera →
                   </a>
                 </div>
               </article>
