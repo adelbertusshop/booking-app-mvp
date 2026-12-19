@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
 
     let query = supabase
       .from('ad_campaigns')
-      .select('id, salon_id, title, body, destination_url, image_path, starts_at, ends_at')
+      .select('id, salon_id, package_id, client_type, title, body, destination_url, image_path, starts_at, ends_at')
       .eq('placement', slot.placement)
       .eq('placement_slot', slot.placementSlot)
       .eq('status', 'active')
@@ -96,6 +96,8 @@ export async function GET(request: NextRequest) {
       return [{
         id: campaign.id,
         salonId: campaign.salon_id,
+        packageId: campaign.package_id,
+        clientType: campaign.client_type,
         title: campaign.title,
         body: typeof campaign.body === 'string' ? campaign.body : null,
         destinationUrl,
