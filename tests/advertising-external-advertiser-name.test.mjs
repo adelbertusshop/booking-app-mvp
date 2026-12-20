@@ -33,7 +33,7 @@ test('external advertiser name is available to moderation and public sponsored c
 
 test('database migration constrains external advertiser name length', async () => {
   const migration = await read('../supabase/migrations/20261220113348_advertising_external_advertiser_name.sql');
-  const atomicMigration = await read('../supabase/migrations/20261220130000_lumar_advertiser_name_atomic.sql');
+  const atomicMigration = await read('../supabase/migrations/20261220114601_lumar_advertiser_name_atomic.sql');
   assert.match(migration, /add column if not exists advertiser_name text/);
   assert.match(migration, /char_length\(btrim\(advertiser_name\)\) between 2 and 160/);
   assert.match(atomicMigration, /p_advertiser_name text/);
