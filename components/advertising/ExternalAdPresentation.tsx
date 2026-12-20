@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 export interface ExternalAdPresentationItem {
   id: string;
@@ -22,12 +22,13 @@ export function ExternalAdCard({ ad, variant, onClick }: CardProps) {
   const isFeatured = ad.packageId === 'featured_profile';
   const label = variant === 'carousel' ? 'Firma zewnętrzna · Reklama' : (isFeatured ? 'Firma polecana · Reklama' : 'Firma sponsorowana · Reklama');
   const compact = variant === 'carousel';
+  const [imageFailed, setImageFailed] = useState(false);
 
   return (
     <article className={compact
       ? 'flex h-full min-h-[340px] w-[min(85vw,420px)] min-w-[min(85vw,420px)] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950'
       : 'flex flex-col gap-4 overflow-hidden rounded-2xl border border-amber-500/30 bg-zinc-950 p-4 sm:p-5 md:flex-row md:items-center md:gap-6 md:p-6'}>
-      {ad.imageUrl && (
+      {ad.imageUrl && !imageFailed && (
         <div className={compact
           ? 'aspect-video w-full shrink-0 overflow-hidden bg-zinc-900'
           : 'aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-zinc-900 md:w-60'}>
@@ -36,7 +37,7 @@ export function ExternalAdCard({ ad, variant, onClick }: CardProps) {
             alt={`Grafika reklamowa: ${ad.title}`}
             loading="lazy"
             decoding="async"
-            onError={(event) => { event.currentTarget.style.display = 'none'; }}
+            onError={() => setImageFailed(true)}
             className="h-full w-full object-cover object-center"
           />
         </div>
