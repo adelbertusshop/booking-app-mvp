@@ -6,6 +6,7 @@ import Link from 'next/link';
 interface PublicAd {
   id: string;
   clientType?: string;
+  advertiserName?: string | null;
   title: string;
   body: string | null;
   destinationUrl: string;
@@ -147,6 +148,7 @@ export default function Home() {
                   {ad.imageUrl && <img src={ad.imageUrl} alt="" className="h-40 w-full object-cover" />}
                   <div className="space-y-3 p-5">
                     <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">{ad.clientType === 'firma_zewnetrzna' ? 'Firma zewnętrzna · Reklama' : 'Partner LUMAR · Reklama'}</p>
+                    {ad.clientType === 'firma_zewnetrzna' && ad.advertiserName && <p className="text-xs font-semibold text-zinc-400">Reklamodawca: {ad.advertiserName}</p>}
                     <h2 className="text-lg font-bold">{ad.title}</h2>
                     {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
                     <a href={ad.destinationUrl} target="_blank" rel="noopener noreferrer sponsored"
