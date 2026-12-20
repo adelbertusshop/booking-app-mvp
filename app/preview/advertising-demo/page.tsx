@@ -14,6 +14,7 @@ const demoAds: ExternalAdPresentationItem[] = [
     title: 'Adelbertus',
     body: 'Przykładowa prezentacja marki i jej oferty w katalogu LUMAR.',
     destinationUrl: 'https://www.adelbertusshop.com/',
+    imageUrl: '/demo-advertising-creative.svg',
     packageId: 'listing_highlight',
   },
   {
