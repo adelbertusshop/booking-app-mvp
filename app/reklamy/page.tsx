@@ -22,6 +22,7 @@ export default function ReklamyPage() {
   const [placement, setPlacement] = useState<PlacementFilter>('all');
   const [selectedPackage, setSelectedPackage] = useState<string>('listing_highlight');
   const [adTitle, setAdTitle] = useState('');
+  const [advertiserName, setAdvertiserName] = useState('');
   const [adDescription, setAdDescription] = useState('');
   const [destinationUrl, setDestinationUrl] = useState('');
   const [imagePath, setImagePath] = useState<string | null>(null);
@@ -179,6 +180,7 @@ export default function ReklamyPage() {
           clientType,
           durationDays: duration,
           salonId,
+          advertiserName: clientType === 'firma_zewnetrzna' ? advertiserName.trim() : null,
           title: adTitle,
           description: adDescription,
           destinationUrl,
@@ -341,6 +343,13 @@ export default function ReklamyPage() {
             </div>
           </div>
           <div className="mt-5 grid gap-4 border-t border-zinc-800 pt-5">
+            {clientType === 'firma_zewnetrzna' && (
+              <label className="grid gap-2 text-sm font-semibold text-zinc-200">
+                Nazwa firmy reklamodawcy (wymagana)
+                <input value={advertiserName} onChange={(event) => { checkoutIdempotencyKey.current = null; setAdvertiserName(event.target.value); }} maxLength={160} minLength={2} required autoComplete="organization" placeholder="Pełna nazwa firmy" className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 font-normal text-white outline-none focus:border-amber-400" />
+                <span className="text-xs font-normal text-zinc-400">Nazwa będzie widoczna dla moderatora i przy opublikowanej reklamie.</span>
+              </label>
+            )}
             <label className="grid gap-2 text-sm font-semibold text-zinc-200">
               Tytuł reklamy
               <input value={adTitle} onChange={(event) => { checkoutIdempotencyKey.current = null; setAdTitle(event.target.value); }} maxLength={120} required placeholder="Np. Nowa kolekcja zabiegów" className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 font-normal text-white outline-none focus:border-amber-400" />
@@ -365,7 +374,7 @@ export default function ReklamyPage() {
             <button
               type="button"
               onClick={startTestCheckout}
-              disabled={!testCheckoutEnabled || checkoutLoading || imageUploadLoading || !selected || adTitle.trim().length < 3 || !destinationUrl.trim() || (requiresImage && !imagePath)}
+              disabled={!testCheckoutEnabled || checkoutLoading || imageUploadLoading || !selected || adTitle.trim().length < 3 || !destinationUrl.trim() || (clientType === 'firma_zewnetrzna' && advertiserName.trim().length < 2) || (requiresImage && !imagePath)}
               className="rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-black transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-300"
             >
               {checkoutLoading ? 'Przygotowuję płatność…' : testCheckoutEnabled ? 'Przejdź do testowej płatności Stripe' : 'Testowa płatność — jeszcze nieaktywna'}
