@@ -20,7 +20,7 @@ type CardProps = {
 
 export function ExternalAdCard({ ad, variant, onClick }: CardProps) {
   const isFeatured = ad.packageId === 'featured_profile';
-  const label = isFeatured ? 'Firma polecana · Reklama' : 'Firma sponsorowana · Reklama';
+  const label = variant === 'carousel' ? 'Firma zewnętrzna · Reklama' : (isFeatured ? 'Firma polecana · Reklama' : 'Firma sponsorowana · Reklama');
   const compact = variant === 'carousel';
 
   return (
