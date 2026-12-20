@@ -68,15 +68,19 @@ test('sponsored carousel is horizontally scrollable and labels external advertis
   assert.match(home, /scrollBy\(\{ left: 440, behavior: 'smooth' \}\)/);
   assert.match(home, /snap-x snap-mandatory/);
   assert.match(home, /role="region"/);
-  assert.match(home, /Firma zewnętrzna · Reklama/);
-  assert.match(home, /Odwiedź stronę →/);
+  assert.match(home, /ExternalAdCard/);
+  assert.match(home, /Partner LUMAR · Reklama/);
+  const shared = await read('../components/advertising/ExternalAdPresentation.tsx');
+  assert.match(shared, /Firma zewnętrzna · Reklama/);
+  assert.match(shared, /Odwiedź stronę →/);
 });
 
 test('external catalog ads are distinguished from salon profiles', async () => {
   const catalog = await read('../app/salony/page.tsx');
-  assert.match(catalog, /ad\.packageId === 'featured_profile'/);
-  assert.match(catalog, /Firma polecana · Reklama/);
-  assert.match(catalog, /Odwiedź stronę firmy →/);
+  assert.match(catalog, /ExternalAdCard/);
+  const shared = await read('../components/advertising/ExternalAdPresentation.tsx');
+  assert.match(shared, /Firma polecana · Reklama/);
+  assert.match(shared, /Odwiedź stronę firmy →/);
   const offers = await read('../app/reklamy/page.tsx');
   assert.match(offers, /Wyróżniona karta firmy \+ oznaczenie/);
   assert.match(offers, /Twoja firma pojawi się jako wyróżniona karta sponsorowana/);
