@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { ExternalAdCard } from '@/components/advertising/ExternalAdPresentation';
 
 interface PublicAd {
   id: string;
@@ -144,20 +145,28 @@ export default function Home() {
             </div>
             <div ref={carouselRef} tabIndex={0} role="region" aria-label="Oferty sponsorowane — przewijana karuzela" className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
               {carouselAds.map((ad) => (
-                <article key={ad.id} className="w-[min(85vw,420px)] min-w-[min(85vw,420px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
-                  {ad.imageUrl && <img src={ad.imageUrl} alt="" className="h-40 w-full object-cover" />}
-                  <div className="space-y-3 p-5">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">{ad.clientType === 'firma_zewnetrzna' ? 'Firma zewnętrzna · Reklama' : 'Partner LUMAR · Reklama'}</p>
-                    {ad.clientType === 'firma_zewnetrzna' && ad.advertiserName && <p className="text-xs font-semibold text-zinc-400">Reklamodawca: {ad.advertiserName}</p>}
-                    <h2 className="text-lg font-bold">{ad.title}</h2>
-                    {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
-                    <a href={ad.destinationUrl} target="_blank" rel="noopener noreferrer sponsored"
-                      onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'lumar_pages' }) })}
-                      className="inline-flex rounded-xl border border-amber-500/40 px-4 py-2 text-sm font-bold text-amber-300 hover:bg-amber-500/10">
-                      Odwiedź stronę →
-                    </a>
-                  </div>
-                </article>
+                ad.clientType === 'firma_zewnetrzna' && ad.advertiserName ? (
+                  <ExternalAdCard
+                    key={ad.id}
+                    ad={{ ...ad, advertiserName: ad.advertiserName }}
+                    variant="carousel"
+                    onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'lumar_pages' }) })}
+                  />
+                ) : (
+                  <article key={ad.id} className="w-[min(85vw,420px)] min-w-[min(85vw,420px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
+                    {ad.imageUrl && <img src={ad.imageUrl} alt="" className="h-40 w-full object-cover" />}
+                    <div className="space-y-3 p-5">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">Partner LUMAR · Reklama</p>
+                      <h2 className="text-lg font-bold">{ad.title}</h2>
+                      {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
+                      <a href={ad.destinationUrl} target="_blank" rel="noopener noreferrer sponsored"
+                        onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'lumar_pages' }) })}
+                        className="inline-flex rounded-xl border border-amber-500/40 px-4 py-2 text-sm font-bold text-amber-300 hover:bg-amber-500/10">
+                        Odwiedź stronę →
+                      </a>
+                    </div>
+                  </article>
+                )
               ))}
             </div>
           </div>
