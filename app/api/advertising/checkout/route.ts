@@ -204,6 +204,7 @@ export async function POST(request: Request) {
       p_amount_minor: amountMinor,
       p_idempotency_key: idempotencyKey,
       p_request_hash: requestHash,
+      p_advertiser_name: clientType === 'firma_zewnetrzna' ? advertiserName : null,
     },
   );
 
@@ -215,13 +216,6 @@ export async function POST(request: Request) {
   if (!order || typeof order.order_id !== 'string' || typeof order.campaign_id !== 'string') {
     return fail('Baza nie zwróciła prawidłowego zamówienia.', 503);
   }
-
-  const { error: advertiserNameError } = await auth.context.supabase
-    .from('ad_campaigns')
-    .update({ advertiser_name: clientType === 'firma_zewnetrzna' ? advertiserName : null })
-    .eq('id', order.campaign_id)
-    .eq('advertiser_user_id', auth.context.user.id);
-  if (advertiserNameError) return fail('Nie udało się zapisać nazwy firmy reklamodawcy.', 503);
 
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const vercelHost = process.env.VERCEL_URL;
