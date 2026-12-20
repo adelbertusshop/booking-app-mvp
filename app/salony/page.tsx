@@ -13,6 +13,7 @@ interface PublicAd {
   id: string;
   packageId: string;
   clientType: string;
+  advertiserName?: string | null;
   title: string;
   body: string | null;
   destinationUrl: string;
@@ -139,6 +140,7 @@ export default function SalonyPage() {
                   {ad.imageUrl && <img src={ad.imageUrl} alt="" className="max-h-32 w-full rounded-xl object-cover sm:max-w-xs" />}
                   <div className="space-y-2">
                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">{ad.packageId === 'featured_profile' ? 'Firma polecana · Reklama' : 'Firma sponsorowana · Reklama'}</p>
+                    {ad.clientType === 'firma_zewnetrzna' && ad.advertiserName && <p className="text-xs font-semibold text-zinc-400">Reklamodawca: {ad.advertiserName}</p>}
                     <h2 className="text-lg font-bold text-white">{ad.title}</h2>
                     {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
                   </div>
