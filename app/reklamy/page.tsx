@@ -59,7 +59,6 @@ export default function ReklamyPage() {
 
   async function selectCreative(file: File | null) {
     setImageUploadMessage('');
-    setImagePath(null);
     setSelectedCreative(null);
     setSelectedCreativePreviewUrl(null);
     checkoutIdempotencyKey.current = null;
@@ -165,7 +164,6 @@ export default function ReklamyPage() {
 
   async function uploadCreative(file: File | null) {
     setImageUploadMessage('');
-    setImagePath(null);
     checkoutIdempotencyKey.current = null;
     if (!file) return;
     setImageUploadLoading(true);
@@ -424,6 +422,10 @@ export default function ReklamyPage() {
                   <button type="button" onClick={() => void uploadCreative(selectedCreative)} disabled={!selectedCreative || imageUploadLoading} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-black disabled:opacity-50">
                     {imageUploadLoading ? 'Przesyłam grafikę…' : 'Prześlij grafikę'}
                   </button>
+                  <button type="button" onClick={() => { setSelectedCreative(null); setSelectedCreativePreviewUrl(null); setImageUploadMessage('Pozostawiono dotychczasową grafikę.'); }} className="ml-2 rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 hover:border-zinc-500">
+                    Anuluj wybór
+                  </button>
+
                 </div>
               )}
               {imagePreviewUrl && <div className="mt-2 space-y-2"><p className="text-xs font-semibold text-emerald-300">Grafika przesłana</p><div className="aspect-video w-full overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950"><img src={imagePreviewUrl} alt="Podgląd przesłanej grafiki reklamowej" className="h-full w-full object-cover object-center" /></div></div>}
@@ -432,7 +434,7 @@ export default function ReklamyPage() {
             <button
               type="button"
               onClick={startTestCheckout}
-              disabled={!testCheckoutEnabled || checkoutLoading || imageUploadLoading || !selected || adTitle.trim().length < 3 || !destinationUrl.trim() || (clientType === 'firma_zewnetrzna' && advertiserName.trim().length < 2) || (requiresImage && !imagePath)}
+              disabled={!testCheckoutEnabled || checkoutLoading || imageUploadLoading || !selected || adTitle.trim().length < 3 || !destinationUrl.trim() || (clientType === 'firma_zewnetrzna' && advertiserName.trim().length < 2) || (requiresImage && !imagePath) || selectedCreative !== null}
               className="rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-black transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-300"
             >
               {checkoutLoading ? 'Przygotowuję płatność…' : testCheckoutEnabled ? 'Przejdź do testowej płatności Stripe' : 'Testowa płatność — jeszcze nieaktywna'}
