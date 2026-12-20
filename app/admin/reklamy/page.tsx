@@ -8,6 +8,7 @@ type Campaign = {
   id: string;
   package_id: string;
   client_type: string;
+  advertiser_name: string | null;
   placement: string;
   placement_slot: string;
   title: string;
@@ -241,6 +242,12 @@ export default function AdvertisingModerationPage() {
                       <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">Rodzaj reklamodawcy</p>
                       <p className="mt-1 text-sm font-semibold text-zinc-100">{clientTypeLabel(campaign.client_type)}</p>
                     </div>
+                    {campaign.client_type === 'firma_zewnetrzna' && (
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">Nazwa firmy reklamodawcy</p>
+                        <p className="mt-1 text-sm font-semibold text-zinc-100">{campaign.advertiser_name || 'Brak nazwy — wymaga wyjaśnienia'}</p>
+                      </div>
+                    )}
                     <div className="sm:col-span-2">
                       <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">Adres docelowy reklamy — pełny adres</p>
                       <a
