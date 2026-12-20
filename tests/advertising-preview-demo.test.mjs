@@ -35,7 +35,8 @@ test('external ad cards use consistent responsive creative sizing and tolerate m
   assert.match(component, /object-cover object-center/);
   assert.match(component, /md:w-60/);
   assert.match(component, /loading="lazy"/);
-  assert.match(component, /onError=/);
+  assert.match(component, /onError=\{\(\) => setImageFailed\(true\)\}/);
+  assert.match(component, /\{ad\.imageUrl && !imageFailed &&/);
   assert.match(component, /\{ad\.imageUrl &&/);
   const demoCreative = await read('../public/demo-advertising-creative.svg');
   assert.match(demoCreative, /width="1200" height="675"/);
