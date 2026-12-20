@@ -87,5 +87,8 @@ test('advertiser page previews and validates creative dimensions before upload',
   assert.match(page, /URL\.revokeObjectURL\(selectedCreativePreviewUrl\)/);
   assert.match(page, /Podgląd kadrowania 16:9/);
   assert.match(page, /onClick=\{\(\) => void uploadCreative\(selectedCreative\)\}/);
+  assert.match(page, /Pozostawiono dotychczasową grafikę/);
+  assert.match(page, /\|\| selectedCreative !== null/);
+  assert.doesNotMatch(page, /async function selectCreative\(file: File \| null\) \{[\s\S]{0,180}setImagePath\(null\)/);
   assert.doesNotMatch(page, /onChange=\{\(event\) => void uploadCreative\(event\.target\.files/);
 });
