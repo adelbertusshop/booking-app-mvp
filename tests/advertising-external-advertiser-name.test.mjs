@@ -27,8 +27,10 @@ test('external advertiser name is available to moderation and public sponsored c
   assert.match(moderationUi, /campaign\.advertiser_name/);
   assert.match(publicApi, /advertiser_name/);
   assert.match(publicApi, /advertiserName: campaign\.advertiser_name/);
-  assert.match(catalog, /Reklamodawca: \{ad\.advertiserName\}/);
-  assert.match(home, /Reklamodawca: \{ad\.advertiserName\}/);
+  const sharedPresentation = await read('../components/advertising/ExternalAdPresentation.tsx');
+  assert.match(catalog, /ExternalAdCard/);
+  assert.match(home, /ExternalAdCard/);
+  assert.match(sharedPresentation, /Reklamodawca: \{ad\.advertiserName\}/);
 });
 
 test('database migration constrains external advertiser name length', async () => {
