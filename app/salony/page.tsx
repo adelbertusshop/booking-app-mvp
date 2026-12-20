@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { ExternalAdCard } from '@/components/advertising/ExternalAdPresentation';
 
 interface Salon {
   id: string;
@@ -135,26 +136,34 @@ export default function SalonyPage() {
         {!loading && externalSponsoredAds.length > 0 && (
           <section className="space-y-3" aria-label="Reklamy sponsorowane">
             {externalSponsoredAds.map((ad) => (
-              <article key={ad.id} className="overflow-hidden rounded-2xl border border-amber-500/30 bg-zinc-950 p-5 md:p-6">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  {ad.imageUrl && <img src={ad.imageUrl} alt="" className="max-h-32 w-full rounded-xl object-cover sm:max-w-xs" />}
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">{ad.packageId === 'featured_profile' ? 'Firma polecana · Reklama' : 'Firma sponsorowana · Reklama'}</p>
-                    {ad.clientType === 'firma_zewnetrzna' && ad.advertiserName && <p className="text-xs font-semibold text-zinc-400">Reklamodawca: {ad.advertiserName}</p>}
-                    <h2 className="text-lg font-bold text-white">{ad.title}</h2>
-                    {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
+              ad.clientType === 'firma_zewnetrzna' && ad.advertiserName ? (
+                <ExternalAdCard
+                  key={ad.id}
+                  ad={{ ...ad, advertiserName: ad.advertiserName }}
+                  variant="catalog"
+                  onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'salon_catalog' }) })}
+                />
+              ) : (
+                <article key={ad.id} className="overflow-hidden rounded-2xl border border-amber-500/30 bg-zinc-950 p-5 md:p-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    {ad.imageUrl && <img src={ad.imageUrl} alt="" className="max-h-32 w-full rounded-xl object-cover sm:max-w-xs" />}
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">{ad.packageId === 'featured_profile' ? 'Firma polecana · Reklama' : 'Firma sponsorowana · Reklama'}</p>
+                      <h2 className="text-lg font-bold text-white">{ad.title}</h2>
+                      {ad.body && <p className="text-sm text-zinc-400">{ad.body}</p>}
+                    </div>
+                    <a
+                      href={ad.destinationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer sponsored"
+                      onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'salon_catalog' }) })}
+                      className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-black transition-colors hover:bg-amber-400"
+                    >
+                      Odwiedź stronę firmy →
+                    </a>
                   </div>
-                  <a
-                    href={ad.destinationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer sponsored"
-                    onClick={() => void fetch('/api/advertising/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ campaignId: ad.id, eventType: 'click', placement: 'salon_catalog' }) })}
-                    className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-black transition-colors hover:bg-amber-400"
-                  >
-                    Odwiedź stronę firmy →
-                  </a>
-                </div>
-              </article>
+                </article>
+              )
             ))}
           </section>
         )}
