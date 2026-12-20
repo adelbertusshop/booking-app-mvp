@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { authenticateAdvertisingRequest } from '@/lib/advertising/auth';
 import { readLimitedRequestBytes } from '@/lib/advertising/read-limited-request-body.mjs';
+import { readImageDimensions, validateImageDimensions } from '@/lib/advertising/image-dimensions.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -82,6 +83,18 @@ export async function POST(request: Request) {
   const detected = detectImage(bytes);
   if (!detected || file.type !== detected.mime) {
     return fail('Dozwolone są prawidłowe pliki JPG, PNG lub WEBP.', 415);
+  }
+
+  const dimensions = readImageDimensions(bytes);
+  const dimensionCheck = validateImageDimensions(dimensions);
+  if (!dimensionCheck.valid) {
+    if (dimensionCheck.reason === 'too_small') {
+      return fail('Grafika jest za mała. Minimalny rozmiar to 600 × 338 px.', 422);
+    }
+    if (dimensionCheck.reason === 'too_large') {
+      return fail('Grafika ma zbyt duże wymiary. Maksymalnie 8000 × 8000 px i 40 megapikseli.', 422);
+    }
+    return fail('Nie udało się odczytać wymiarów grafiki. Wybierz prawidłowy plik JPG, PNG lub WEBP.', 415);
   }
 
   const path = `${auth.context.user.id}/${randomUUID()}.${detected.extension}`;
