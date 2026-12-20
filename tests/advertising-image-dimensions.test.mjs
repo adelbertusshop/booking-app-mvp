@@ -77,3 +77,15 @@ test('upload route validates real image dimensions after signature and MIME chec
   assert.match(route, /40 megapikseli/);
   assert.match(route, /Dozwolone są prawidłowe pliki JPG, PNG lub WEBP/);
 });
+
+test('advertiser page previews and validates creative dimensions before upload', async () => {
+  const page = await readFile(new URL('../app/reklamy/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /createImageBitmap\(file\)/);
+  assert.match(page, /width < 600 \|\| height < 338/);
+  assert.match(page, /width > 8000 \|\| height > 8000 \|\| width \* height > 40_000_000/);
+  assert.match(page, /URL\.createObjectURL\(file\)/);
+  assert.match(page, /URL\.revokeObjectURL\(selectedCreativePreviewUrl\)/);
+  assert.match(page, /Podgląd kadrowania 16:9/);
+  assert.match(page, /onClick=\{\(\) => void uploadCreative\(selectedCreative\)\}/);
+  assert.doesNotMatch(page, /onChange=\{\(event\) => void uploadCreative\(event\.target\.files/);
+});
