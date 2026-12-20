@@ -97,6 +97,7 @@ export async function POST(request: Request) {
   const clientType = body.clientType;
   const durationDays = body.durationDays;
   const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const advertiserName = typeof body.advertiserName === 'string' ? body.advertiserName.trim() : '';
   const description = typeof body.description === 'string' ? body.description.trim() : '';
   const destinationUrl = safeDestination(body.destinationUrl);
   const salonId = body.salonId;
@@ -109,6 +110,12 @@ export async function POST(request: Request) {
   }
   if (durationDays !== 7 && durationDays !== 30 && durationDays !== 90) {
     return fail('Czas emisji musi wynosić 7, 30 lub 90 dni.', 400);
+  }
+  if (clientType === 'firma_zewnetrzna' && (advertiserName.length < 2 || advertiserName.length > 160)) {
+    return fail('Podaj nazwę firmy reklamodawcy (od 2 do 160 znaków).', 400);
+  }
+  if (clientType === 'salon_w_aplikacji' && body.advertiserName !== undefined && body.advertiserName !== null) {
+    return fail('Salon LUMAR nie może przekazywać nazwy zewnętrznego reklamodawcy.', 400);
   }
   if (title.length < 3 || title.length > 120) return fail('Tytuł reklamy musi mieć od 3 do 120 znaków.', 400);
   if (description.length > 500) return fail('Opis reklamy może mieć maksymalnie 500 znaków.', 400);
@@ -164,6 +171,7 @@ export async function POST(request: Request) {
   const requestSnapshot = {
     advertiserUserId: auth.context.user.id,
     advertiserType,
+    advertiserName: clientType === 'firma_zewnetrzna' ? advertiserName : null,
     clientType,
     packageId: pkg.id,
     salonId: verifiedSalonId,
@@ -207,6 +215,13 @@ export async function POST(request: Request) {
   if (!order || typeof order.order_id !== 'string' || typeof order.campaign_id !== 'string') {
     return fail('Baza nie zwróciła prawidłowego zamówienia.', 503);
   }
+
+  const { error: advertiserNameError } = await auth.context.supabase
+    .from('ad_campaigns')
+    .update({ advertiser_name: clientType === 'firma_zewnetrzna' ? advertiserName : null })
+    .eq('id', order.campaign_id)
+    .eq('advertiser_user_id', auth.context.user.id);
+  if (advertiserNameError) return fail('Nie udało się zapisać nazwy firmy reklamodawcy.', 503);
 
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const vercelHost = process.env.VERCEL_URL;
