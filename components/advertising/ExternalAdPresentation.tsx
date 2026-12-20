@@ -26,7 +26,7 @@ export function ExternalAdCard({ ad, variant, onClick }: CardProps) {
   return (
     <article className={compact
       ? 'w-[min(85vw,420px)] min-w-[min(85vw,420px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950'
-      : 'overflow-hidden rounded-2xl border border-amber-500/30 bg-zinc-950 p-5 md:p-6'}>
+      : 'flex flex-col gap-4 overflow-hidden rounded-2xl border border-amber-500/30 bg-zinc-950 p-5 md:flex-row md:items-center md:justify-between md:p-6'}>
       {ad.imageUrl && (
         <img
           src={ad.imageUrl}
