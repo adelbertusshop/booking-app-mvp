@@ -26,6 +26,8 @@ export default function ReklamyPage() {
   const [adDescription, setAdDescription] = useState('');
   const [destinationUrl, setDestinationUrl] = useState('');
   const [imagePath, setImagePath] = useState<string | null>(null);
+  const [selectedCreative, setSelectedCreative] = useState<File | null>(null);
+  const [selectedCreativePreviewUrl, setSelectedCreativePreviewUrl] = useState<string | null>(null);
   const [imageUploadLoading, setImageUploadLoading] = useState(false);
   const [imageUploadMessage, setImageUploadMessage] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -49,6 +51,48 @@ export default function ReklamyPage() {
   const imagePreviewUrl = imagePath
     ? supabase.storage.from('lumar-advertising').getPublicUrl(imagePath).data.publicUrl
     : '';
+
+  useEffect(() => {
+    if (!selectedCreativePreviewUrl) return;
+    return () => URL.revokeObjectURL(selectedCreativePreviewUrl);
+  }, [selectedCreativePreviewUrl]);
+
+  async function selectCreative(file: File | null) {
+    setImageUploadMessage('');
+    setImagePath(null);
+    setSelectedCreative(null);
+    setSelectedCreativePreviewUrl(null);
+    checkoutIdempotencyKey.current = null;
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setImageUploadMessage('Wybierz plik JPG, PNG lub WEBP.');
+      return;
+    }
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
+      setImageUploadMessage('Grafika może mieć maksymalnie 5 MB.');
+      return;
+    }
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      setImageUploadMessage('Nie można odczytać grafiki. Wybierz prawidłowy plik JPG, PNG lub WEBP.');
+      return;
+    }
+    const { width, height } = bitmap;
+    bitmap.close();
+    if (width < 600 || height < 338) {
+      setImageUploadMessage(`Grafika jest za mała (${width} × ${height} px). Minimum to 600 × 338 px.`);
+      return;
+    }
+    if (width > 8000 || height > 8000 || width * height > 40_000_000) {
+      setImageUploadMessage('Grafika ma zbyt duże wymiary. Maksymalnie 8000 × 8000 px i 40 megapikseli.');
+      return;
+    }
+    setSelectedCreative(file);
+    setSelectedCreativePreviewUrl(URL.createObjectURL(file));
+    setImageUploadMessage(`Podgląd gotowy: ${width} × ${height} px. Sprawdź kadr 16:9 i wybierz „Prześlij grafikę”.`);
+  }
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -139,6 +183,8 @@ export default function ReklamyPage() {
       if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'Nie udało się przesłać grafiki.');
       if (typeof result.imagePath !== 'string') throw new Error('Serwer nie zwrócił ścieżki grafiki.');
       setImagePath(result.imagePath);
+      setSelectedCreative(null);
+      setSelectedCreativePreviewUrl(null);
       setImageUploadMessage('Grafika przesłana i gotowa do zamówienia.');
     } catch (error) {
       setImageUploadMessage(error instanceof Error ? error.message : 'Błąd przesyłania grafiki.');
@@ -364,11 +410,23 @@ export default function ReklamyPage() {
             </label>
             <label className="grid gap-2 text-sm font-semibold text-zinc-200">
               Grafika reklamy {requiresImage ? '(wymagana)' : '(opcjonalna)'}
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void uploadCreative(event.target.files?.[0] ?? null)} className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-sm font-normal text-zinc-200 file:mr-3 file:rounded-lg file:border-0 file:bg-amber-400 file:px-3 file:py-2 file:font-bold file:text-black" />
-              <span className="text-xs font-normal text-zinc-400">JPG, PNG lub WEBP · maksymalnie 5 MB.</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={imageUploadLoading} onChange={(event) => { void selectCreative(event.target.files?.[0] ?? null); event.target.value = ''; }} className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-sm font-normal text-zinc-200 file:mr-3 file:rounded-lg file:border-0 file:bg-amber-400 file:px-3 file:py-2 file:font-bold file:text-black" />
+              <span className="text-xs font-normal text-zinc-400">JPG, PNG lub WEBP · maksymalnie 5 MB · minimum 600 × 338 px. Zalecany poziomy format 16:9.</span>
               {imageUploadLoading && <span className="text-xs font-normal text-amber-300">Przesyłam grafikę…</span>}
               {imageUploadMessage && <span role="status" className="text-xs font-normal text-zinc-300">{imageUploadMessage}</span>}
-              {imagePreviewUrl && <img src={imagePreviewUrl} alt="Podgląd grafiki reklamowej" className="max-h-48 w-full rounded-xl border border-zinc-700 object-contain" />}
+              {selectedCreativePreviewUrl && (
+                <div className="mt-2 space-y-2">
+                  <p className="text-xs font-semibold text-amber-200">Podgląd kadrowania 16:9</p>
+                  <div className="aspect-video w-full overflow-hidden rounded-xl border border-amber-400/40 bg-zinc-950">
+                    <img src={selectedCreativePreviewUrl} alt="Podgląd kadrowania grafiki reklamowej" className="h-full w-full object-cover object-center" />
+                  </div>
+                  <p className="text-xs text-zinc-400">Krawędzie zdjęcia mogą zostać przycięte w karcie reklamy. Upewnij się, że najważniejsze elementy są blisko środka.</p>
+                  <button type="button" onClick={() => void uploadCreative(selectedCreative)} disabled={!selectedCreative || imageUploadLoading} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-black disabled:opacity-50">
+                    {imageUploadLoading ? 'Przesyłam grafikę…' : 'Prześlij grafikę'}
+                  </button>
+                </div>
+              )}
+              {imagePreviewUrl && <div className="mt-2 space-y-2"><p className="text-xs font-semibold text-emerald-300">Grafika przesłana</p><div className="aspect-video w-full overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950"><img src={imagePreviewUrl} alt="Podgląd przesłanej grafiki reklamowej" className="h-full w-full object-cover object-center" /></div></div>}
             </label>
             {checkoutMessage && <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{checkoutMessage}</p>}
             <button
