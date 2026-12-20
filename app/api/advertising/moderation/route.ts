@@ -62,7 +62,7 @@ export async function GET(request: Request) {
 
   const { data, error } = await auth.context.supabase
     .from('ad_campaigns')
-    .select('id, advertiser_user_id, advertiser_type, client_type, package_id, salon_id, placement, placement_slot, title, body, destination_url, image_path, duration_days, status, created_at')
+    .select('id, advertiser_user_id, advertiser_type, advertiser_name, client_type, package_id, salon_id, placement, placement_slot, title, body, destination_url, image_path, duration_days, status, created_at')
     .in('status', request.url.includes('includeActive=1') ? ['pending_review', 'active'] : ['pending_review'])
     .order('created_at', { ascending: true })
     .limit(100);
