@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isAdvertisingImagePathForUser } from '@/lib/advertising/image-path.mjs';
 import { readLimitedRequestBody } from '@/lib/advertising/read-limited-request-body.mjs';
 import {
   authenticateAdvertisingRequest,
@@ -9,7 +10,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const IMAGE_PATH_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:png|jpg|webp)$/i;
 
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, {
@@ -45,8 +45,7 @@ export async function PATCH(request: Request) {
   if (typeof campaignId !== 'string' || !UUID_RE.test(campaignId)) {
     return fail('Nieprawidłowy identyfikator kampanii.', 400);
   }
-  if (typeof imagePath !== 'string' || imagePath.length > 128 ||
-      !IMAGE_PATH_RE.test(imagePath) || !imagePath.startsWith(auth.context.user.id + '/')) {
+  if (typeof imagePath !== 'string' || !isAdvertisingImagePathForUser(imagePath, auth.context.user.id)) {
     return fail('Nieprawidłowa ścieżka grafiki.', 400);
   }
 
@@ -106,8 +105,7 @@ export async function DELETE(request: Request) {
   }
 
   const imagePath = (body as Record<string, unknown>).imagePath;
-  if (typeof imagePath !== 'string' || imagePath.length > 128 ||
-      !IMAGE_PATH_RE.test(imagePath) || !imagePath.startsWith(auth.context.user.id + '/')) {
+  if (typeof imagePath !== 'string' || !isAdvertisingImagePathForUser(imagePath, auth.context.user.id)) {
     return fail('Nieprawidłowa ścieżka grafiki.', 400);
   }
 

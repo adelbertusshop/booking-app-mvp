@@ -10,6 +10,7 @@ import {
   authenticateAdvertisingRequest,
   verifyAdvertisingSalonOwnership,
 } from '@/lib/advertising/auth';
+import { isAdvertisingImagePathForUser } from '@/lib/advertising/image-path.mjs';
 import {
   createAdvertisingCheckoutSession,
   getAdvertisingCheckoutIdempotencyKey,
@@ -121,8 +122,7 @@ export async function POST(request: Request) {
   if (description.length > 500) return fail('Opis reklamy może mieć maksymalnie 500 znaków.', 400);
   if (!destinationUrl) return fail('Adres docelowy musi być prawidłowym adresem HTTPS.', 400);
   if (imagePath !== undefined && imagePath !== null &&
-      (typeof imagePath !== 'string' || imagePath.length > 1024 || !/^[A-Za-z0-9][A-Za-z0-9/_-]*$/.test(imagePath) ||
-       imagePath.includes('..') || !imagePath.startsWith(`${auth.context.user.id}/`))) {
+      (typeof imagePath !== 'string' || !isAdvertisingImagePathForUser(imagePath, auth.context.user.id))) {
     return fail('Nieprawidłowa ścieżka grafiki reklamowej.', 400);
   }
   if (['in_app_banner', 'home_screen_banner', 'sponsored_carousel'].includes(pkg.id) &&

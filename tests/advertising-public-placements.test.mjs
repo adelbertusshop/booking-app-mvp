@@ -42,7 +42,9 @@ test('creative uploads are authenticated, bounded, and signature-checked', async
 
 test('checkout binds uploaded creative paths to the authenticated advertiser', async () => {
   const route = await read('../app/api/advertising/checkout/route.ts');
-  assert.match(route, /startsWith\(\`\$\{auth\.context\.user\.id\}\/\`\)/);
+  const imagePathValidator = await read('../lib/advertising/image-path.mjs');
+  assert.match(route, /isAdvertisingImagePathForUser\(imagePath, auth\.context\.user\.id\)/);
+  assert.match(imagePathValidator, /startsWith\(\`\$\{userId\}\/\`\)/);
   assert.match(route, /lumar-advertising/);
   assert.match(route, /Dla tego pakietu dodaj grafikę/);
 });
